@@ -4,9 +4,10 @@
 
 | Version | Status |
 |---|---|
+| 0.2.x | supported |
 | 0.1.x | supported |
 
-## What 0.1.0 does not protect you from
+## What 0.2.0 does not protect you from
 
 The HTTP server has **no authentication**. The default bind is `127.0.0.1`. `--host 0.0.0.0`, a Docker port publish, or a reverse proxy without auth makes every endpoint world-callable, including chat and `/v1/stats`.
 

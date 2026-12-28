@@ -3,6 +3,8 @@ from __future__ import annotations
 import time
 import uuid
 
+LOCAL_PROVIDERS = {"echo", "ollama"}
+
 
 def new_id() -> str:
     return "chatcmpl-" + uuid.uuid4().hex
@@ -14,14 +16,33 @@ def approx_tokens(text: str) -> int:
     return len(text.split())
 
 
-def completion(cid: str, model: str, text: str, prompt_tokens: int, completion_tokens: int) -> dict:
+def billing_name(provider: str | None) -> str:
+    if provider in LOCAL_PROVIDERS or not provider:
+        return "unmetered"
+    return "upstream"
+
+
+def usage_block(prompt_tokens: int, completion_tokens: int, billing: str) -> dict:
+    total = prompt_tokens + completion_tokens
+    unmetered = billing == "unmetered"
+    return {
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": completion_tokens,
+        "total_tokens": total,
+        "billed_tokens": 0 if unmetered else total,
+        "vexai_fee_tokens": 0,
+        "billing": "unmetered" if unmetered else "upstream",
+    }
+
+
+def completion(cid: str, model: str, text: str, usage: dict) -> dict:
     created = int(time.time())
     return {
         "id": cid,
         "object": "chat.completion",
         "created": created,
         "model": model,
-        "system_fingerprint": "vexai-0.1.0",
+        "system_fingerprint": "vexai-0.2.0",
         "choices": [
             {
                 "index": 0,
@@ -29,11 +50,7 @@ def completion(cid: str, model: str, text: str, prompt_tokens: int, completion_t
                 "finish_reason": "stop",
             }
         ],
-        "usage": {
-            "prompt_tokens": prompt_tokens,
-            "completion_tokens": completion_tokens,
-            "total_tokens": prompt_tokens + completion_tokens,
-        },
+        "usage": usage,
     }
 
 
@@ -56,7 +73,7 @@ def chunk(
         "object": "chat.completion.chunk",
         "created": int(time.time()),
         "model": model,
-        "system_fingerprint": "vexai-0.1.0",
+        "system_fingerprint": "vexai-0.2.0",
         "choices": [{"index": 0, "delta": delta, "finish_reason": finish}],
     }
     if usage is not None:

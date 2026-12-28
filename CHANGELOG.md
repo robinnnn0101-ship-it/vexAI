@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0 — 2026-12-28
+
+Faster path. No local token meter.
+
+- Local providers (`echo`, `ollama`) report `billing: unmetered` and `billed_tokens: 0`
+- `vexai_fee_tokens` is always 0. Hosted upstreams keep their own bill, under `billing: upstream`
+- `GET /v1/limits` and `vexai limits`. `token_cap`, `daily_cap`, and `credit_balance` are null
+- `max_concurrent: 0` disables the local busy cap
+- Per-request `max_tokens` ceiling raised to 131072 (`max_tokens_limit`)
+- HTTP/1.1 keep-alive for JSON, chunked SSE for streams
+- TCP_NODELAY on accepted sockets and on upstream sockets
+- Exact-match response cache for the reference engine (off during `vexai bench`)
+- Examples for an unmetered Ollama config and a llama.cpp server
+
 ## 0.1.0 — 2026-12-28
 
 First public runtime.

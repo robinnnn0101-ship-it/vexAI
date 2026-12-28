@@ -26,6 +26,8 @@ def run_bench(engine: Engine, model: str | None, requests: int, concurrency: int
     errors = 0
     tokens = 0
     started = time.perf_counter()
+    saved_cache = engine.cache.size
+    engine.cache.size = 0
 
     def once():
         t0 = time.perf_counter()
@@ -35,16 +37,19 @@ def run_bench(engine: Engine, model: str | None, requests: int, concurrency: int
         return elapsed, result["usage"]["completion_tokens"], text
 
     workers = min(concurrency, requests)
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = [pool.submit(once) for _ in range(requests)]
-        for future in as_completed(futures):
-            try:
-                elapsed, count, _text = future.result()
-            except (EngineError, Exception):
-                errors += 1
-                continue
-            latencies.append(elapsed)
-            tokens += count
+    try:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(once) for _ in range(requests)]
+            for future in as_completed(futures):
+                try:
+                    elapsed, count, _text = future.result()
+                except (EngineError, Exception):
+                    errors += 1
+                    continue
+                latencies.append(elapsed)
+                tokens += count
+    finally:
+        engine.cache.size = saved_cache
     elapsed_s = max(time.perf_counter() - started, 1e-6)
     return {
         "model": target,

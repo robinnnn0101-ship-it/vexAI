@@ -29,6 +29,12 @@ def main() -> int:
         sys.stderr.write("start the server with: python3 -m vexai serve\n")
         return 1
     sys.stdout.write(payload["choices"][0]["message"]["content"] + "\n")
+    usage = payload.get("usage") or {}
+    if usage:
+        sys.stderr.write(
+            f"billing={usage.get('billing')} billed_tokens={usage.get('billed_tokens')} "
+            f"vexai_fee_tokens={usage.get('vexai_fee_tokens')}\n"
+        )
     return 0
 
 

@@ -4,11 +4,11 @@ message: If you use this runtime, cite it as below.
 type: software
 authors:
   - name: Vexlore
-version: 0.1.0
+version: 0.2.0
 date-released: 2026-12-28
 license: Apache-2.0
 repository-code: https://github.com/robinnnn0101-ship-it/vexAI
 abstract: >-
-  OpenAI-compatible inference runtime with streaming, failover, and a
-  deterministic reference engine. Neural weights are attached by the
-  operator and are not part of this release.
+  OpenAI-compatible inference runtime with streaming, failover, unmetered
+  local tokens, and a deterministic reference engine. Neural weights are
+  attached by the operator and are not part of this release.

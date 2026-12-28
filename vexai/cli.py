@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 
 from vexai import __version__
@@ -25,6 +26,8 @@ def main(argv: list[str] | None = None) -> int:
     bench.add_argument("--model")
     bench.add_argument("--requests", type=int, default=32)
     bench.add_argument("--concurrency", type=int, default=4)
+
+    sub.add_parser("limits", help="print the token policy (local models are unmetered)")
 
     chat = sub.add_parser("chat", help="send one prompt to the local engine")
     chat.add_argument("prompt")
@@ -56,6 +59,10 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         sys.stdout.write(format_bench(row))
         return 0 if row["errors"] == 0 else 1
+
+    if args.cmd == "limits":
+        sys.stdout.write(json.dumps(engine.limits(), indent=2) + "\n")
+        return 0
 
     body = {
         "model": args.model or config["default_model"],

@@ -16,19 +16,34 @@
 
 vexAI is the serving path in front of a model. It speaks the chat-completions API, flushes tokens as they arrive, and fails over **before the first token** if the upstream is dead.
 
-The flagship alias is `vex-1`. In this repository that alias is backed by a deterministic reference engine, so a fresh clone runs with nothing to download. Point `vex-1` at [Ollama](https://ollama.com) or any OpenAI-compatible server and the intelligence is that model's. vexAI's job is the path: short, measured, and honest when it breaks.
+The flagship alias is `vex-1`. In this repository that alias is backed by a deterministic reference engine, so a fresh clone runs with nothing to download. Point `vex-1` at [Ollama](https://ollama.com) or any OpenAI-compatible server (including [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server`) and the intelligence is that model's. vexAI's job is the path: short, measured, and honest when it breaks.
 
 This is not a weight dump, and it does not reprint another lab's scores as its own.
 
+## Tokens
+
+There is no vexAI token to buy. Local providers are **unmetered**: `billed_tokens` is 0, `vexai_fee_tokens` is 0, and `GET /v1/limits` returns `token_cap: null`.
+
+| Path | Bill |
+|---|---|
+| Run the model yourself (`echo`, Ollama, llama.cpp on your machine) | No vendor meter. The limit is hardware. |
+| Point `vex-1` at a hosted API | That host still bills their key. vexAI adds nothing on top. |
+
+`python3 -m vexai limits` prints the same policy. Detail is in [docs/tokens.md](docs/tokens.md). Unlimited here means no credit pack in this server. It does not unlock someone else's API for free, and it does not ship frontier weights.
+
 ## Status
 
-| | 0.1.0 |
+| | 0.2.0 |
 |---|---|
 | `POST /v1/chat/completions` | yes |
-| Streaming SSE | yes |
-| Ollama provider | yes |
-| OpenAI-compatible provider (vLLM, llama.cpp server, and others) | yes |
+| Streaming SSE (HTTP/1.1 chunked) | yes |
+| Keep-alive on JSON responses | yes |
+| TCP_NODELAY (client socket and upstream socket) | yes |
+| Exact-match cache for the reference engine | yes |
+| Ollama provider | yes, unmetered |
+| OpenAI-compatible provider (vLLM, llama.cpp server, hosted APIs) | yes |
 | Failover before the first token | yes |
+| Local token meter | none |
 | Reference engine (`vex-instant`) | yes — not a neural net |
 | Bundled neural weights | no |
 | Authentication | no — default bind is localhost |
@@ -56,11 +71,13 @@ python3 -m vexai chat "who are you?"
 python3 -m vexai bench
 ```
 
-`bench` measures the **reference-engine floor** on your machine. The report says so on the first lines. It is not a model leaderboard number. Do not publish it as one.
+`bench` measures the **reference-engine floor** on your machine, with the response cache turned off for that run. The report says so on the first lines. It is not a model leaderboard number. Do not publish it as one.
+
+Repeated identical prompts to the reference engine are served from an exact-match cache (`cache_size`, default 1024). That is a latency win for the protocol path. It does not make the reference engine a neural model. Set `cache_size` to 0 to disable it. Ollama and hosted providers are not cached unless a model sets `"cache": true` and `temperature` is 0.
 
 ## Attach a real model
 
-`examples/vexai.ollama.json` routes `vex-1` to a local Ollama model and keeps `vex-instant` as the fallback if Ollama is down.
+`examples/vexai.ollama.json` routes `vex-1` to a local Ollama model and keeps `vex-instant` as the fallback if Ollama is down. `examples/vexai.limitless.json` is the same idea with `max_concurrent: 0` (no local busy cap) and a higher `max_tokens` ceiling. Tokens stay unmetered because the weights are on your machine.
 
 ```bash
 # terminal A — weights you already pulled
@@ -68,10 +85,17 @@ ollama serve
 ollama pull llama3.2
 
 # terminal B
-python3 -m vexai serve --config examples/vexai.ollama.json
+python3 -m vexai serve --config examples/vexai.limitless.json
 ```
 
-Any server that implements `POST /v1/chat/completions` works the same way. Copy [`examples/vexai.openai.json`](examples/vexai.openai.json), set the upstream model name, and export the key in the environment. Keys in the JSON file are ignored on purpose.
+llama.cpp's server is the other fast local path. It speaks the OpenAI API, so vexAI does not need a new provider:
+
+```bash
+llama-server -m your-model.gguf --port 8080
+python3 -m vexai serve --config examples/vexai.llamacpp.json
+```
+
+Any server that implements `POST /v1/chat/completions` works the same way. Copy [`examples/vexai.openai.json`](examples/vexai.openai.json), set the upstream model name, and export the key in the environment. Keys in the JSON file are ignored on purpose. A hosted key is still billed by that host.
 
 ```bash
 export VEXAI_API_KEY=...
@@ -86,12 +110,13 @@ Failover rule: if the primary errors **before** it yields a token, vexAI tries t
 |---|---|---|
 | `GET` | `/health` | liveness |
 | `GET` | `/v1/models` | aliases, no secrets |
+| `GET` | `/v1/limits` | token policy. Local cap is null. |
 | `POST` | `/v1/chat/completions` | stream or assemble |
-| `GET` | `/v1/stats` | inflight, completed, busy rejects |
+| `GET` | `/v1/stats` | inflight, completed, cache, busy rejects |
 
-Token counts are whitespace approximations, not a tokenizer. Details and curl for streaming are in [docs/api.md](docs/api.md). The hot path is described in [docs/architecture.md](docs/architecture.md). What `vex-1` is, and is not, is in [model/MODEL_CARD.md](model/MODEL_CARD.md).
+Token counts are whitespace approximations, not a tokenizer, and not a bill. Details and curl for streaming are in [docs/api.md](docs/api.md). The token policy is in [docs/tokens.md](docs/tokens.md). The hot path is described in [docs/architecture.md](docs/architecture.md). What `vex-1` is, and is not, is in [model/MODEL_CARD.md](model/MODEL_CARD.md).
 
-The server binds `127.0.0.1:8787` unless you pass `--host`. There is no auth in 0.1.0. Do not expose it on an open network.
+The server binds `127.0.0.1:8787` unless you pass `--host`. There is no auth in 0.2.0. Do not expose it on an open network.
 
 ## Docker
 

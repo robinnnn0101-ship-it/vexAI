@@ -201,6 +201,89 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(row["errors"], 0)
         self.assertIn("not a model leaderboard score", text)
 
+    def test_unmetered_cache_and_high_max_tokens(self):
+        engine = self.engine()
+        first = engine.complete({"messages": [{"role": "user", "content": "ping"}]})
+        second = engine.complete({"messages": [{"role": "user", "content": "ping"}]})
+        self.assertEqual(first["choices"][0]["message"]["content"], "pong")
+        self.assertEqual(second["choices"][0]["message"]["content"], "pong")
+        self.assertEqual(first["usage"]["billing"], "unmetered")
+        self.assertEqual(first["usage"]["billed_tokens"], 0)
+        self.assertEqual(first["usage"]["vexai_fee_tokens"], 0)
+        self.assertEqual(second["usage"]["billing"], "unmetered")
+        self.assertEqual(engine.stats()["cache_hits"], 1)
+        self.assertIsNone(engine.limits()["token_cap"])
+        self.assertEqual(engine.limits()["local_billed_tokens"], 0)
+        wide = engine.complete(
+            {"messages": [{"role": "user", "content": "ping"}], "max_tokens": 9000}
+        )
+        self.assertEqual(wide["choices"][0]["message"]["content"], "pong")
+        with self.assertRaises(EngineError) as too_big:
+            engine.complete(
+                {"messages": [{"role": "user", "content": "ping"}], "max_tokens": 200000}
+            )
+        self.assertEqual(too_big.exception.status, 400)
+
+    def test_failover_is_not_cached(self):
+        class Boom(Provider):
+            def __init__(self):
+                self.calls = 0
+
+            def stream(self, messages, spec, max_tokens, options):
+                self.calls += 1
+                raise ProviderError("down")
+
+        boom = Boom()
+        engine = Engine(
+            {
+                "default_model": "vex-1",
+                "max_concurrent": 4,
+                "models": {
+                    "vex-1": {"provider": "boom", "fallbacks": ["vex-instant"]},
+                    "vex-instant": {"provider": "echo"},
+                },
+            },
+            {"boom": boom, "echo": EchoProvider()},
+        )
+        body = {"messages": [{"role": "user", "content": "ping"}]}
+        self.assertEqual(engine.complete(body)["choices"][0]["message"]["content"], "pong")
+        self.assertEqual(engine.complete(body)["choices"][0]["message"]["content"], "pong")
+        self.assertEqual(boom.calls, 2)
+        self.assertEqual(engine.cache.hits, 0)
+        self.assertEqual(engine.complete(body)["usage"]["billing"], "unmetered")
+
+    def test_upstream_billing_and_unlimited_slots(self):
+        class One(Provider):
+            def stream(self, messages, spec, max_tokens, options):
+                yield "yo"
+
+        engine = Engine(
+            {
+                "default_model": "hosted",
+                "max_concurrent": 2,
+                "models": {"hosted": {"provider": "openai"}},
+            },
+            {"openai": One()},
+        )
+        usage = engine.complete({"messages": [{"role": "user", "content": "hi"}]})["usage"]
+        self.assertEqual(usage["billing"], "upstream")
+        self.assertGreater(usage["billed_tokens"], 0)
+        self.assertEqual(usage["vexai_fee_tokens"], 0)
+
+        cfg = load_config_from(
+            {
+                "default_model": "vex-instant",
+                "max_concurrent": 0,
+                "models": {"vex-instant": {"provider": "echo"}},
+            }
+        )
+        free = Engine(cfg)
+        self.assertTrue(free._unlimited)
+        self.assertEqual(
+            free.complete({"messages": [{"role": "user", "content": "ping"}]})["choices"][0]["message"]["content"],
+            "pong",
+        )
+
     def test_openai_sse_and_key_from_env_only(self):
         lines = [
             b'data: {"choices":[{"delta":{"role":"assistant"}}]}\n',
@@ -305,6 +388,13 @@ class ServerTests(unittest.TestCase):
         )
         self.assertEqual(status, 404)
         self.assertIn("model_not_found", raw)
+        status, raw = http_call(self.httpd, "GET", "/v1/limits")
+        self.assertEqual(status, 200)
+        limits = json.loads(raw)
+        self.assertEqual(limits["policy"], "local-unmetered")
+        self.assertIsNone(limits["token_cap"])
+        self.assertEqual(limits["vexai_fee_tokens"], 0)
+        self.assertEqual(limits["local_billed_tokens"], 0)
 
 
 class CliTests(unittest.TestCase):
@@ -327,6 +417,16 @@ class CliTests(unittest.TestCase):
         )
         self.assertEqual(bench.returncode, 0, bench.stderr)
         self.assertIn("reference-engine floor", bench.stdout)
+        limits = subprocess.run(
+            [sys.executable, "-m", "vexai", "limits"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(limits.returncode, 0, limits.stderr)
+        self.assertIn("local-unmetered", limits.stdout)
+        self.assertIn("\"token_cap\": null", limits.stdout)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,8 @@ DEFAULT_CONFIG: dict = {
     "default_model": "vex-1",
     "max_concurrent": 64,
     "max_body_bytes": 1_000_000,
+    "max_tokens_limit": 131072,
+    "cache_size": 1024,
     "models": {
         "vex-1": {
             "provider": "echo",
@@ -45,12 +47,20 @@ def load_config(path: str | None) -> dict:
     try:
         slots = int(data.get("max_concurrent", 64))
         body = int(data.get("max_body_bytes", 1_000_000))
+        cache_size = int(data.get("cache_size", 1024))
+        token_limit = int(data.get("max_tokens_limit", 131072))
     except (TypeError, ValueError) as exc:
-        raise ValueError("max_concurrent and max_body_bytes must be integers") from exc
-    if slots < 1:
-        raise ValueError("max_concurrent must be >= 1")
+        raise ValueError("max_concurrent, max_body_bytes, cache_size, and max_tokens_limit must be integers") from exc
+    if slots < 0:
+        raise ValueError("max_concurrent must be >= 0 (0 means unlimited)")
     if body < 1024:
         raise ValueError("max_body_bytes must be >= 1024")
+    if cache_size < 0:
+        raise ValueError("cache_size must be >= 0")
+    if token_limit < 1:
+        raise ValueError("max_tokens_limit must be >= 1")
     data["max_concurrent"] = slots
     data["max_body_bytes"] = body
+    data["cache_size"] = cache_size
+    data["max_tokens_limit"] = token_limit
     return data

@@ -4,7 +4,7 @@
 |---|---|
 | Name | `vex-1` (flagship alias), `vex-instant` (reference alias) |
 | Owner | Vexlore |
-| Version | 0.1.0 |
+| Version | 0.2.0 |
 | Date | 2026-12-28 |
 | License | Apache-2.0 for this runtime. Upstream weights keep their own license. |
 
@@ -48,6 +48,8 @@ or an OpenAI-compatible server (`vLLM`, `llama.cpp`, a hosted API):
 
 After that, quality, context length, and speed are properties of `upstream`. Say the upstream's name when you quote a score.
 
+Local upstreams (Ollama, llama.cpp on this machine) are unmetered. `usage.billed_tokens` is 0 and vexAI does not keep a credit balance. A hosted `base_url` is billed by that host. See [docs/tokens.md](../docs/tokens.md).
+
 ## Intended use
 
 - Local and self-hosted chat completions
@@ -58,8 +60,9 @@ After that, quality, context length, and speed are properties of `upstream`. Say
 
 - Claiming a world-record model from this repository alone
 - Hidden chain-of-thought
-- Image inputs (HTTP 400 in 0.1.0)
+- Image inputs (HTTP 400)
 - Training, fine-tuning, or a tokenizer that matches any specific model family
+- A vexAI token SKU. There isn't one.
 
 ## Metrics
 
@@ -71,4 +74,4 @@ When an upstream is attached, measure that system yourself and publish the hardw
 
 The reference engine does not browse, does not call tools, and does not retain prompts. An attached upstream might. Read that project's data policy before you point `vex-1` at it.
 
-Do not bind `--host 0.0.0.0` on a shared network until you have put an authenticating proxy in front. 0.1.0 will serve whoever can open the socket.
+Do not bind `--host 0.0.0.0` on a shared network until you have put an authenticating proxy in front. 0.2.0 will serve whoever can open the socket.

@@ -1,13 +1,17 @@
 # Roadmap
 
-0.1.0 is the path. Later versions have to earn each item with tests, not with adjectives.
+0.2.0 is the path: unmetered local tokens, HTTP/1.1, and a cache on the reference engine. Later versions have to earn each item with tests, not with adjectives.
+
+## Done in 0.2.0
+
+- HTTP/1.1 keep-alive and chunked SSE
+- llama.cpp server config next to the Ollama example
+- No local token meter
 
 ## Next
 
 - Optional bearer auth, so `--host 0.0.0.0` is not an open proxy
-- HTTP/1.1 chunked responses, then keep the 1.0 close-delimited stream working
 - Pass `response_format` / JSON schema through to upstreams that already support it
-- A documented vLLM and llama.cpp config next to the Ollama example
 
 ## Later, only with proof
 

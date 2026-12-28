@@ -7,7 +7,7 @@ The server speaks HTTP/1.0 and closes the connection after each response. Client
 ## `GET /health`
 
 ```json
-{"status":"ok","version":"0.1.0"}
+{"status":"ok","version":"0.2.0"}
 ```
 
 ## `GET /v1/models`
@@ -16,12 +16,28 @@ The server speaks HTTP/1.0 and closes the connection after each response. Client
 {
   "object": "list",
   "data": [
-    {"id": "vex-1", "object": "model", "owned_by": "vexlore", "provider": "echo"}
+    {"id": "vex-1", "object": "model", "owned_by": "vexlore", "provider": "echo", "billing": "unmetered"}
   ]
 }
 ```
 
-`provider` is the runtime name (`echo`, `ollama`, `openai`). Upstream URLs and API keys are not returned.
+`provider` is the runtime name (`echo`, `ollama`, `openai`). `billing` is `unmetered` for local providers and `upstream` for a hosted one. Upstream URLs and API keys are not returned.
+
+## `GET /v1/limits`
+
+```json
+{
+  "object": "vexai.limits",
+  "policy": "local-unmetered",
+  "token_cap": null,
+  "daily_cap": null,
+  "credit_balance": null,
+  "vexai_fee_tokens": 0,
+  "local_billed_tokens": 0
+}
+```
+
+There is no token balance on this server. See [tokens.md](tokens.md).
 
 ## `GET /v1/stats`
 
@@ -32,22 +48,28 @@ The server speaks HTTP/1.0 and closes the connection after each response. Client
   "completed": 0,
   "errors": 0,
   "tokens_out": 0,
-  "rejected_busy": 0
+  "local_tokens": 0,
+  "upstream_tokens": 0,
+  "billed_tokens": 0,
+  "rejected_busy": 0,
+  "cache_hits": 0,
+  "cache_misses": 0,
+  "token_policy": "local-unmetered"
 }
 ```
 
-`tokens_out` counts streamed pieces, which for the reference engine are words. It is an operational counter, not a billed tokenizer.
+`tokens_out` counts streamed pieces, which for the reference engine are words. `billed_tokens` in stats is the vexAI fee and stays 0. A completion's own `usage.billed_tokens` is 0 for local providers and an estimate for hosted ones. Neither number is a checkout.
 
 ## `POST /v1/chat/completions`
 
-Request fields that 0.1.0 understands:
+Request fields that 0.2.0 understands:
 
 | Field | Required | Notes |
 |---|---|---|
 | `messages` | yes | 1 to 128 items. `role` is `system`, `user`, `assistant`, or `tool`. |
 | `model` | no | Defaults to `default_model` in the config. Unknown name is HTTP 404. |
 | `stream` | no | Boolean. Default `false`. |
-| `max_tokens` | no | Integer 0 through 8192. Caps pieces from the provider. |
+| `max_tokens` | no | Integer 0 through `max_tokens_limit` (default 131072). Caps pieces from the provider. |
 | `temperature` | no | Forwarded to Ollama and OpenAI-compatible upstreams. Ignored by `echo`. |
 | `stop` | no | String or list of strings. |
 | `n` | no | Only `1` is accepted. |
@@ -62,9 +84,9 @@ curl -sS http://127.0.0.1:8787/v1/chat/completions \
   -d '{"model":"vex-1","messages":[{"role":"user","content":"ping"}]}'
 ```
 
-`usage.prompt_tokens` and `usage.completion_tokens` are whitespace counts. Do not bill against them.
+`usage.prompt_tokens` and `usage.completion_tokens` are whitespace counts. `usage.billing` is `unmetered` or `upstream`. `usage.vexai_fee_tokens` is always 0. Do not bill against the whitespace counts.
 
-Streaming response:
+The server speaks HTTP/1.1. JSON responses set `Content-Length` and may keep the connection open. Streams use chunked transfer encoding when the client asked for HTTP/1.1, then `data: [DONE]`. `curl -N` still works.
 
 ```bash
 curl -N http://127.0.0.1:8787/v1/chat/completions \

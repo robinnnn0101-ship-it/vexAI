@@ -6,6 +6,7 @@ import json
 import operator
 import os
 import re
+import socket
 from urllib.parse import urlparse
 
 _OPS = {
@@ -144,15 +145,20 @@ def open_post(url: str, payload: dict, headers: dict, timeout: float):
     path = parsed.path or "/"
     if parsed.query:
         path = f"{path}?{parsed.query}"
-    body = json.dumps(payload).encode("utf-8")
+    body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
     hdrs = {
         "Content-Type": "application/json",
         "Accept": "application/json",
         "Content-Length": str(len(body)),
+        "Connection": "keep-alive",
     }
     hdrs.update(headers)
     conn = conn_cls(parsed.hostname, port, timeout=timeout)
     try:
+        conn.connect()
+        sock = getattr(conn, "sock", None)
+        if sock is not None:
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         conn.request("POST", path, body=body, headers=hdrs)
         resp = conn.getresponse()
     except ProviderError:
