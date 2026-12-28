@@ -1,5 +1,7 @@
 # Tokens
 
+The free browser model is at [robinnnn0101-ship-it.github.io/vexAI](https://robinnnn0101-ship-it.github.io/vexAI/). It does not bill tokens.
+
 vexAI does not sell tokens. There is no account balance to top up and no daily meter on this server.
 
 ## Local is unmetered

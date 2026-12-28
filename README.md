@@ -14,6 +14,11 @@
   <img src="https://img.shields.io/badge/protocol-OpenAI%20compatible-34D399" alt="OpenAI compatible">
 </p>
 
+<p align="center">
+  <a href="https://robinnnn0101-ship-it.github.io/vexAI/"><strong>Use vex-tiny free in the browser</strong></a>
+  · no account · no token bill
+</p>
+
 vexAI is the serving path in front of a model. It speaks the chat-completions API, flushes tokens as they arrive, and fails over **before the first token** if the upstream is dead.
 
 The flagship alias is `vex-1`. In this repository that alias is backed by a deterministic reference engine, so a fresh clone runs with nothing to download. Point `vex-1` at [Ollama](https://ollama.com) or any OpenAI-compatible server (including [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server`) and the intelligence is that model's. vexAI's job is the path: short, measured, and honest when it breaks.
@@ -33,7 +38,7 @@ There is no vexAI token to buy. Local providers are **unmetered**: `billed_token
 
 ## Status
 
-| | 0.2.0 |
+| | 0.3.0 |
 |---|---|
 | `POST /v1/chat/completions` | yes |
 | Streaming SSE (HTTP/1.1 chunked) | yes |
@@ -44,8 +49,11 @@ There is no vexAI token to buy. Local providers are **unmetered**: `billed_token
 | OpenAI-compatible provider (vLLM, llama.cpp server, hosted APIs) | yes |
 | Failover before the first token | yes |
 | Local token meter | none |
+| Trained handbook model (`vex-tiny`) | yes — small, not a frontier model |
+| Browser demo | [GitHub Pages](https://robinnnn0101-ship-it.github.io/vexAI/) |
 | Reference engine (`vex-instant`) | yes — not a neural net |
-| Bundled neural weights | no |
+| Frontier weights bundled | no |
+| `vex-tiny` weights | yes — handbook model, in the repo and on the page |
 | Authentication | no — default bind is localhost |
 
 ## 60 seconds

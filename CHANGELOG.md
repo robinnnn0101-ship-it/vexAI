@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — 2026-12-28
+
+vex-tiny, a real small model, and a free page where anyone can use it.
+
+- Trained `vex-tiny` on the handbook in `train/handbook.py` (39,061 parameters)
+- `python3 -m vexai chat --model vex-tiny "..."` serves it with `billing: unmetered`
+- GitHub Pages chat runs the same weights in the browser. No account, no upload, no token fee
+- Retrain with `python3 train/train_tiny.py`
+
 ## 0.2.0 — 2026-12-28
 
 Faster path. No local token meter.

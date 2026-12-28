@@ -282,9 +282,26 @@ class OpenAIProvider(Provider):
             conn.close()
 
 
+class TinyProvider(Provider):
+    name = "tiny"
+
+    def stream(self, messages, spec, max_tokens, options):
+        del spec, max_tokens, options
+        user = ""
+        for message in reversed(messages):
+            if message.get("role") == "user":
+                user = message.get("content") or ""
+                break
+        from vexai.tiny import default_model
+
+        for piece in default_model().pieces(user):
+            yield piece
+
+
 def default_providers() -> dict:
     return {
         "echo": EchoProvider(),
         "ollama": OllamaProvider(),
         "openai": OpenAIProvider(),
+        "tiny": TinyProvider(),
     }

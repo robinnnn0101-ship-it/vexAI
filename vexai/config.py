@@ -19,6 +19,11 @@ DEFAULT_CONFIG: dict = {
             "provider": "echo",
             "max_tokens": 256,
         },
+        "vex-tiny": {
+            "provider": "tiny",
+            "max_tokens": 160,
+            "cache": True,
+        },
     },
 }
 

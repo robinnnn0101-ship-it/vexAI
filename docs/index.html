@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05060B">
+  <meta name="description" content="vex-tiny is a free vexAI model. It runs in your browser. No account. No token bill.">
+  <title>vexAI — free model</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: dark;
+      --void: #05060b;
+      --panel: #0d1118;
+      --line: #1c2636;
+      --text: #e8eef7;
+      --muted: #8b9bb3;
+      --cyan: #22d3ee;
+      --mint: #34d399;
+      --purple: #9945ff;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(900px 420px at 10% -10%, rgba(153, 69, 255, 0.16), transparent 55%),
+        radial-gradient(800px 380px at 100% 0%, rgba(34, 211, 238, 0.1), transparent 50%),
+        var(--void);
+      color: var(--text);
+      font: 16px/1.5 ui-sans-serif, "Segoe UI", sans-serif;
+    }
+    button, textarea { font: inherit; color: inherit; }
+    a { color: var(--cyan); }
+    .app {
+      min-height: 100dvh;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+    }
+    .side {
+      border-right: 1px solid var(--line);
+      padding: 28px 22px;
+      background: rgba(8, 10, 16, 0.85);
+    }
+    .mark {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      font-size: 28px;
+      letter-spacing: -0.04em;
+    }
+    .mark span { color: var(--cyan); }
+    .kicker {
+      margin: 8px 0 22px;
+      color: var(--mint);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .side p { color: var(--muted); margin: 0 0 14px; font-size: 14px; }
+    .facts { list-style: none; padding: 0; margin: 18px 0; }
+    .facts li {
+      border-top: 1px solid var(--line);
+      padding: 10px 0;
+      font-size: 13px;
+    }
+    .facts strong { display: block; color: var(--text); font-weight: 600; }
+    .facts span { color: var(--muted); }
+    .side a.repo {
+      display: inline-block;
+      margin-top: 8px;
+      color: var(--text);
+      text-decoration: none;
+      border-bottom: 1px solid var(--cyan);
+    }
+    main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 100dvh;
+    }
+    .log {
+      flex: 1;
+      overflow: auto;
+      padding: 28px 8vw 12px;
+    }
+    .msg { max-width: 740px; margin: 0 auto 14px; }
+    .bubble {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      padding: 12px 14px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .msg.user { display: flex; justify-content: flex-end; }
+    .msg.user .bubble { border-left: 2px solid var(--mint); max-width: min(640px, 100%); }
+    .msg.bot .bubble { border-left: 2px solid var(--cyan); }
+    .who {
+      max-width: 740px;
+      margin: 0 auto 4px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .meta {
+      max-width: 740px;
+      margin: -6px auto 16px;
+      color: var(--mint);
+      font-size: 12px;
+    }
+    .intro { max-width: 740px; margin: 8vh auto 0; }
+    .intro h1 { font-size: 40px; line-height: 1.05; margin: 0 0 10px; letter-spacing: -0.04em; }
+    .intro p { color: var(--muted); margin: 0; max-width: 46ch; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; max-width: 740px; margin: 18px auto 0; }
+    .chips button, .send {
+      background: transparent;
+      border: 1px solid var(--line);
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    .chips button:hover, .send:hover { border-color: var(--cyan); }
+    .dock {
+      padding: 12px 8vw 22px;
+    }
+    form {
+      max-width: 740px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+    textarea {
+      width: 100%;
+      resize: none;
+      min-height: 52px;
+      max-height: 160px;
+      background: #080b12;
+      border: 1px solid var(--line);
+      padding: 14px;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--cyan); }
+    .send { background: var(--cyan); color: #041016; border: 0; font-weight: 700; min-width: 88px; height: 52px; }
+    .send:disabled { opacity: 0.45; cursor: wait; }
+    .status { color: var(--muted); font-size: 12px; max-width: 740px; margin: 8px auto 0; }
+    @media (max-width: 860px) {
+      .app { grid-template-columns: 1fr; }
+      .side { border-right: 0; border-bottom: 1px solid var(--line); }
+      .intro { margin-top: 4vh; }
+      .intro h1 { font-size: 32px; }
+      .log, .dock { padding-left: 16px; padding-right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <div class="mark"><span>vex</span>AI</div>
+      <div class="kicker">vex-tiny · free</div>
+      <p>A small neural model trained on the vexAI handbook. It runs on this device. There is no account and no token bill.</p>
+      <ul class="facts">
+        <li><strong>Price</strong><span>Free for everyone. Apache-2.0.</span></li>
+        <li><strong>Tokens</strong><span>Unmetered. billed_tokens stays 0.</span></li>
+        <li><strong>Privacy</strong><span>Your text is not uploaded.</span></li>
+        <li><strong>Limit</strong><span>It knows the handbook, not the whole world.</span></li>
+      </ul>
+      <a class="repo" href="https://github.com/robinnnn0101-ship-it/vexAI">Source on GitHub</a>
+    </aside>
+    <main>
+      <div class="log" id="log">
+        <div class="intro" id="intro">
+          <h1>Use the model. Nothing to buy.</h1>
+          <p>Ask how to run vexAI, whether it is free, or how local tokens work. General world questions are outside what it learned.</p>
+        </div>
+        <div class="chips" id="chips">
+          <button type="button">Is vexAI free?</button>
+          <button type="button">How do I run it?</button>
+          <button type="button">Is there a token limit?</button>
+          <button type="button">How do I use Ollama?</button>
+          <button type="button">Who are you?</button>
+          <button type="button">ping</button>
+        </div>
+      </div>
+      <div class="dock">
+        <form id="form">
+          <textarea id="box" rows="1" maxlength="500" placeholder="Ask vex-tiny" aria-label="Message"></textarea>
+          <button class="send" id="send" type="submit" disabled>Send</button>
+        </form>
+        <div class="status" id="status" role="status">Loading model…</div>
+      </div>
+    </main>
+  </div>
+  <script src="tiny.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

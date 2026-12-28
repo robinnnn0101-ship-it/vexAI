@@ -284,6 +284,20 @@ class EngineTests(unittest.TestCase):
             "pong",
         )
 
+    def test_tiny_model_is_unmetered(self):
+        from vexai.tiny import TinyModel
+
+        model = TinyModel.load_default()
+        self.assertIn("free", model.answer("will vexai model be free to everyone").lower())
+        self.assertIn("don't know", model.answer("what is the weather today").lower())
+        self.assertEqual(model.answer("(2+2)*3"), "12")
+        engine = self.engine()
+        out = engine.complete({"model": "vex-tiny", "messages": [{"role": "user", "content": "ping"}]})
+        self.assertEqual(out["choices"][0]["message"]["content"], "pong")
+        self.assertEqual(out["usage"]["billing"], "unmetered")
+        self.assertEqual(out["usage"]["billed_tokens"], 0)
+        self.assertEqual(out["usage"]["vexai_fee_tokens"], 0)
+
     def test_openai_sse_and_key_from_env_only(self):
         lines = [
             b'data: {"choices":[{"delta":{"role":"assistant"}}]}\n',

@@ -4,7 +4,7 @@ import json
 import threading
 from collections import OrderedDict
 
-from vexai.protocol import approx_tokens, billing_name, chunk, completion, new_id, usage_block
+from vexai.protocol import LOCAL_PROVIDERS, approx_tokens, billing_name, chunk, completion, new_id, usage_block
 from vexai.providers import ProviderError, default_providers
 
 _CACHE_NOTE_PROVIDERS = {"echo"}
@@ -100,14 +100,14 @@ class Engine:
             "credit_balance": None,
             "vexai_fee_tokens": 0,
             "local_billed_tokens": 0,
-            "local_providers": ["echo", "ollama"],
+            "local_providers": ["echo", "ollama", "tiny"],
             "hosted_providers": ["openai"],
             "max_concurrent": 0 if self._unlimited else int(self.config.get("max_concurrent", 64)),
             "unlimited_concurrency": self._unlimited,
             "cache_size": self.cache.size,
             "max_tokens_limit": self._token_ceiling(),
             "note": (
-                "Local providers (echo, ollama) are unmetered. vexAI has no token "
+                "Local providers (echo, ollama, tiny) are unmetered. vexAI has no token "
                 "balance, no credit pack, and no per-token fee. Throughput is your "
                 "hardware. A hosted upstream still bills on that provider's own key. "
                 "This server does not grant unpaid access to someone else's API."
@@ -284,22 +284,20 @@ class Engine:
                         break
                     count += 1
                     yield piece
-                self._record_cache_hit(count)
+                self._record_cache_hit(count, meta.get("provider"))
                 return
         yield from self._generate(model, messages, max_tokens, options, meta)
-        if (
-            key
-            and meta.get("done")
-            and not meta.get("fallback")
-            and meta.get("provider") in _CACHE_NOTE_PROVIDERS
-        ):
-            self.cache.put(key, meta["provider"], meta.get("pieces") or [])
+        if key and meta.get("done") and not meta.get("fallback"):
+            self.cache.put(key, meta.get("provider") or "", meta.get("pieces") or [])
 
-    def _record_cache_hit(self, count: int) -> None:
+    def _record_cache_hit(self, count: int, provider: str | None) -> None:
         with self._lock:
             self.completed += 1
             self.tokens_out += count
-            self.local_tokens += count
+            if provider in LOCAL_PROVIDERS or not provider:
+                self.local_tokens += count
+            else:
+                self.upstream_tokens += count
 
     def _acquire(self) -> bool:
         if self._unlimited:
@@ -342,7 +340,7 @@ class Engine:
                 self.inflight -= 1
                 self.tokens_out += count
                 provider = meta.get("provider")
-                if provider in {"echo", "ollama"} or not provider:
+                if provider in LOCAL_PROVIDERS or not provider:
                     self.local_tokens += count
                 else:
                     self.upstream_tokens += count

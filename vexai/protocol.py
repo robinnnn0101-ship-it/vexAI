@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 import uuid
 
-LOCAL_PROVIDERS = {"echo", "ollama"}
+LOCAL_PROVIDERS = {"echo", "ollama", "tiny"}
 
 
 def new_id() -> str:
@@ -42,7 +42,7 @@ def completion(cid: str, model: str, text: str, usage: dict) -> dict:
         "object": "chat.completion",
         "created": created,
         "model": model,
-        "system_fingerprint": "vexai-0.2.0",
+        "system_fingerprint": "vexai-0.3.0",
         "choices": [
             {
                 "index": 0,
@@ -73,7 +73,7 @@ def chunk(
         "object": "chat.completion.chunk",
         "created": int(time.time()),
         "model": model,
-        "system_fingerprint": "vexai-0.2.0",
+        "system_fingerprint": "vexai-0.3.0",
         "choices": [{"index": 0, "delta": delta, "finish_reason": finish}],
     }
     if usage is not None:
