@@ -4,7 +4,7 @@
 |---|---|
 | Name | `vex-tiny` |
 | Owner | Vexlore |
-| Version | 0.4.0 |
+| Version | 0.4.1 |
 | License | Apache-2.0 |
 | Parameters | 42,380 |
 | Where it runs | In the browser on GitHub Pages, and inside `python3 -m vexai` |

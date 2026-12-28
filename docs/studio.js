@@ -89,9 +89,9 @@
     if (next === "voice") buildVoice();
     paintChips();
     var hints = {
-      chat: "Ask about vexAI. Unknown world questions fall through to Wikipedia.",
+      chat: "Ask anything. If the handbook doesn't know, the answer is the source text.",
       talk: "Speech recognition in Chrome may be processed by the browser vendor.",
-      search: "Quotes Wikipedia. No live weather, prices, or scores.",
+      search: "Wikipedia article, or a live Open-Meteo reading for weather.",
       image: "Drawn on this device. Not a photo model.",
       video: "A short WebM of that drawing, if the browser can record.",
       gif: "An animated GIF made here. Not the Giphy catalog.",
@@ -310,9 +310,8 @@
     }
     return VexSearch.lookup(question).then(function (hit) {
       if (hit.ok) {
-        var text = hit.extract + "\n\nSource: Wikipedia. This can be incomplete. Open the article before you rely on it.";
-        add("bot", "wikipedia", text, hit.url);
-        return text;
+        add("bot", hit.title || "source", hit.extract, hit.url);
+        return hit.extract;
       }
       add("bot", "vex-tiny", hit.text || answer);
       return hit.text || answer;
@@ -358,7 +357,7 @@
       setMode("search");
       add("sys", "control", "Searching Wikipedia for “" + cmd.q + "”.");
       return VexSearch.lookup(cmd.q).then(function (hit) {
-        if (hit.ok) add("bot", "wikipedia", hit.extract + "\n\nSource: Wikipedia. Check the article.", hit.url);
+        if (hit.ok) add("bot", hit.title || "source", hit.extract, hit.url);
         else add("bot", "search", hit.text);
       });
     }
@@ -442,7 +441,7 @@
     dontKnow = meta.answers[meta.oos_index];
     send.disabled = false;
     setMode("chat");
-    setStatus("Ready · " + meta.param_count.toLocaleString() + " parameters · billed 0 · Wikipedia when the handbook doesn't know");
+    setStatus("Ready · " + meta.param_count.toLocaleString() + " parameters · billed 0 · world questions use a source");
   }).catch(function () {
     setStatus("The model file did not load.");
   });

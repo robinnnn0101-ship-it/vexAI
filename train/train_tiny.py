@@ -235,7 +235,7 @@ def train() -> dict:
     meta = {
         "name": "vex-tiny",
         "arch": "encoder-v1",
-        "version": "0.4.0",
+        "version": "0.4.1",
         "trained_on": "vexAI handbook shipped in train/handbook.py",
         "license": "Apache-2.0",
         "token_policy": "unmetered",

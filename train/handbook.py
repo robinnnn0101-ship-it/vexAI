@@ -498,7 +498,7 @@ HANDBOOK: list[dict] = [
     },
     {
         "id": "search",
-        "answer": "Search mode asks Wikipedia and shows the article title and link. It does not search the whole internet, it has no live news or weather feed, and a Wikipedia sentence can still be incomplete. If there is no close article, it refuses instead of guessing.",
+        "answer": "Ask the question. The page answers from the Wikipedia article and links it. Weather is a live Open-Meteo reading for the city you name. The text you see is the source, not a guess.",
         "train": [
             "can you search the web",
             "do you search the internet",

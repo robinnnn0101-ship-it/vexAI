@@ -25,9 +25,9 @@ The studio is not a frontier model and it is not always right.
 
 | Mode | What it actually does |
 |---|---|
-| Chat | vex-tiny for vexAI. If it doesn't know, it quotes Wikipedia or refuses. |
+| Chat | vex-tiny for vexAI. Anything it doesn't know is answered with the source text. |
 | Talk | Microphone and spoken replies. Chrome may send audio to the browser vendor. |
-| Search | Wikipedia only, with a link. No live weather, prices, or news. |
+| Search | Wikipedia, linked. Weather is a live Open-Meteo reading when you name a city. |
 | Image / Video / GIF | Drawn on your device. Not a photo model. GIF is not the Giphy catalog. |
 | Voice | Reads text aloud in the browser. |
 | Control | Drives this page. It cannot control your computer. You can preview a shared window locally. |

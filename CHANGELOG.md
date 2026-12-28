@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 — 2026-12-28
+
+World questions are answered from the source instead of refused.
+
+- Wikipedia search now picks the article whose introduction answers the question
+- Weather in a named city is a live Open-Meteo reading
+- The page shows that text and the link. It still does not invent a fact when no page comes back
+
 ## 0.4.0 — 2026-12-28
 
 Studio modes on the free page. The handbook model was retrained so it describes them accurately.

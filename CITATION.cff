@@ -4,7 +4,7 @@ message: If you use this runtime, cite it as below.
 type: software
 authors:
   - name: Vexlore
-version: 0.4.0
+version: 0.4.1
 date-released: 2026-12-28
 license: Apache-2.0
 repository-code: https://github.com/robinnnn0101-ship-it/vexAI
