@@ -19,6 +19,8 @@
   · no account · no token bill
 </p>
 
+The page files live in `docs/` on `main`. If that link 404s, enable it once: **Settings → Pages → Deploy from a branch → `main` → `/docs` → Save**. The first deploy takes about a minute.
+
 vexAI is the serving path in front of a model. It speaks the chat-completions API, flushes tokens as they arrive, and fails over **before the first token** if the upstream is dead.
 
 The flagship alias is `vex-1`. In this repository that alias is backed by a deterministic reference engine, so a fresh clone runs with nothing to download. Point `vex-1` at [Ollama](https://ollama.com) or any OpenAI-compatible server (including [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server`) and the intelligence is that model's. vexAI's job is the path: short, measured, and honest when it breaks.
