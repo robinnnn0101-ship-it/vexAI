@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.2 — 2026-12-28
+
+The studio page is a six-tab interface. Each control does one thing.
+
+- Chat, Talk, Search, Image, Voice, Quantum
+- Image: Draw, then Download PNG, Download GIF, or Download video
+- Talk: Listen once and speak the answer. Voice: Speak and Stop
+- Quantum: H, X, Z, CNOT, Bell pair, Reset, with live probabilities
+- vex-tiny retrained on those controls
+
 ## 0.4.1 — 2026-12-28
 
 World questions are answered from the source instead of refused.

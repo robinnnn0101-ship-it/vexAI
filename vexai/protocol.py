@@ -42,7 +42,7 @@ def completion(cid: str, model: str, text: str, usage: dict) -> dict:
         "object": "chat.completion",
         "created": created,
         "model": model,
-        "system_fingerprint": "vexai-0.4.1",
+        "system_fingerprint": "vexai-0.4.2",
         "choices": [
             {
                 "index": 0,
@@ -73,7 +73,7 @@ def chunk(
         "object": "chat.completion.chunk",
         "created": int(time.time()),
         "model": model,
-        "system_fingerprint": "vexai-0.4.1",
+        "system_fingerprint": "vexai-0.4.2",
         "choices": [{"index": 0, "delta": delta, "finish_reason": finish}],
     }
     if usage is not None:

@@ -23,15 +23,14 @@ The page is `docs/` on `main`. If the link 404s, enable it once: **Settings → 
 
 The studio is not a frontier model and it is not always right.
 
-| Mode | What it actually does |
+| Tab | What the button does |
 |---|---|
-| Chat | vex-tiny for vexAI. Anything it doesn't know is answered with the source text. |
-| Talk | Microphone and spoken replies. Chrome may send audio to the browser vendor. |
-| Search | Wikipedia, linked. Weather is a live Open-Meteo reading when you name a city. |
-| Image / Video / GIF | Drawn on your device. Not a photo model. GIF is not the Giphy catalog. |
-| Voice | Reads text aloud in the browser. |
-| Control | Drives this page. It cannot control your computer. You can preview a shared window locally. |
-| Quantum | A real circuit simulator, up to 6 qubits. |
+| Chat | Asks vex-tiny. If it doesn't know, shows the source text. |
+| Talk | Listen takes one sentence from the mic and speaks the answer. |
+| Search | Shows the Wikipedia introduction, or live weather when you name a city. |
+| Image | Draw, then Download PNG, Download GIF, or Download video. Same picture. |
+| Voice | Speak reads the text in the box. Stop cuts it off. |
+| Quantum | H, X, Z, CNOT, Bell pair, and Reset. The bars are the probabilities. |
 
 vexAI is the serving path in front of a model. It speaks the chat-completions API, flushes tokens as they arrive, and fails over **before the first token** if the upstream is dead.
 

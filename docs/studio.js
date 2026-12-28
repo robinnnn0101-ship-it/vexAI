@@ -1,448 +1,473 @@
 (function () {
-  var logEl = document.getElementById("log");
-  var intro = document.getElementById("intro");
-  var chips = document.getElementById("chips");
-  var form = document.getElementById("form");
-  var box = document.getElementById("box");
-  var send = document.getElementById("send");
-  var status = document.getElementById("status");
-  var stage = document.getElementById("stage");
-  var view = document.getElementById("view");
-  var actions = document.getElementById("actions");
-  var screen = document.getElementById("screen");
-  var qbox = document.getElementById("quantum-box");
-  var model = null;
   var mode = "chat";
-  var listening = false;
+  var model = null;
+  var picture = "";
   var recognizer = null;
-  var dontKnow = "";
+  var gates = [];
+  var view = document.getElementById("view");
+  var box = document.getElementById("box");
+  var go = document.getElementById("go");
+  var form = document.getElementById("form");
+  var hint = document.getElementById("hint");
+  var dock = document.getElementById("dock");
+  var png = document.getElementById("png");
+  var gif = document.getElementById("gif");
+  var video = document.getElementById("video");
 
-  var CHIPS = {
-    chat: ["Is vexAI free?", "How do I run it?", "Who are you?", "What can you do?"],
-    talk: ["Start listening", "Stop", "ping"],
-    search: ["Ada Lovelace", "Quantum computing", "Capital of France"],
-    image: ["cyan quantum rings", "neon city at night", "planet with a ring"],
-    video: ["orbit of a pale planet", "neon city"],
-    gif: ["quantum rings", "ocean waves"],
-    voice: ["Read the token policy"],
-    control: ["search Ada Lovelace", "image quantum rings", "quantum bell", "tour"],
-    quantum: ["Bell pair"]
+  var HINT = {
+    chat: "Questions about vexAI stay on device. Other facts are the source text.",
+    talk: "Listen uses the microphone once. Chrome may send that audio to the browser vendor.",
+    search: "Wikipedia introduction, or a live temperature when you name a city.",
+    image: "Draw makes the picture here. PNG, GIF, and video all use that picture.",
+    voice: "Speak reads this box aloud. Stop cuts it off. Nothing is uploaded.",
+    quantum: "H, X, Z, and CNOT are applied in order. Bell pair is H on qubit 0, then CNOT onto qubit 1."
   };
+  var PLACE = {
+    chat: "Ask something",
+    talk: "Or type, and I will answer aloud",
+    search: "Search, or weather in a city",
+    image: "Describe a picture",
+    voice: "Text to read aloud",
+    quantum: ""
+  };
+  var ACTION = { chat: "Send", talk: "Listen", search: "Search", image: "Draw", voice: "Speak", quantum: "Run" };
 
-  function setStatus(text) { status.textContent = text; }
+  function say(text) { hint.textContent = text || ""; }
 
-  function clearIntro() {
-    if (intro) intro.remove();
-    intro = null;
+  function slash(raw) {
+    var text = String(raw || "").trim();
+    if (!text || text.charAt(0) !== "/") return null;
+    var body = text.slice(1).trim();
+    var cut = body.indexOf(" ");
+    var name = (cut === -1 ? body : body.slice(0, cut)).toLowerCase();
+    var rest = cut === -1 ? "" : body.slice(cut + 1).trim();
+    var alias = { draw: "image", picture: "image", speak: "voice", say: "voice", wiki: "search", gif: "image", video: "image" };
+    if (name === "stop") return { name: "stop", rest: "" };
+    if (name === "bell") return { name: "bell", rest: "" };
+    name = alias[name] || name;
+    if (["chat", "talk", "search", "image", "voice", "quantum"].indexOf(name) === -1) return { name: "bad", rest: "" };
+    return { name: name, rest: rest };
   }
 
-  function paintChips() {
-    chips.innerHTML = "";
-    (CHIPS[mode] || []).forEach(function (label) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.textContent = label;
-      b.addEventListener("click", function () { submit(label); });
-      chips.appendChild(b);
+  function setPressed(next) {
+    Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-mode") === next ? "true" : "false");
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".panel"), function (panel) {
+      panel.hidden = panel.getAttribute("data-panel") !== next;
     });
   }
 
-  function add(kind, who, text, link) {
-    clearIntro();
-    var label = document.createElement("div");
-    label.className = "who";
-    label.textContent = who;
-    var wrap = document.createElement("div");
-    wrap.className = "msg " + kind;
-    var bubble = document.createElement("div");
-    bubble.className = "bubble";
-    bubble.textContent = text;
-    if (link) {
-      bubble.appendChild(document.createElement("br"));
-      var a = document.createElement("a");
-      a.href = link;
-      a.target = "_blank";
-      a.rel = "noreferrer";
-      a.textContent = link;
-      bubble.appendChild(a);
-    }
-    wrap.appendChild(bubble);
-    logEl.appendChild(label);
-    logEl.appendChild(wrap);
-    logEl.scrollTop = logEl.scrollHeight;
+  function retitle() {
+    if (mode === "talk" && box.value.trim()) go.textContent = "Send";
+    else go.textContent = ACTION[mode];
   }
 
   function setMode(next) {
+    stopListen();
     mode = next;
-    Array.prototype.forEach.call(document.querySelectorAll("#modes button"), function (btn) {
-      btn.classList.toggle("active", btn.getAttribute("data-mode") === next);
-    });
-    var show = next === "image" || next === "video" || next === "gif" || next === "quantum" || next === "control";
-    stage.hidden = !show;
-    view.hidden = !(next === "image" || next === "video" || next === "gif");
-    qbox.hidden = next !== "quantum";
-    screen.hidden = true;
-    actions.innerHTML = "";
-    qbox.innerHTML = "";
-    if (next === "quantum") buildQuantum();
-    if (next === "control") buildControl();
-    if (next === "voice") buildVoice();
-    paintChips();
-    var hints = {
-      chat: "Ask anything. If the handbook doesn't know, the answer is the source text.",
-      talk: "Speech recognition in Chrome may be processed by the browser vendor.",
-      search: "Wikipedia article, or a live Open-Meteo reading for weather.",
-      image: "Drawn on this device. Not a photo model.",
-      video: "A short WebM of that drawing, if the browser can record.",
-      gif: "An animated GIF made here. Not the Giphy catalog.",
-      voice: "Text to speech stays in the browser.",
-      control: "Drives this page only. It cannot control your computer.",
-      quantum: "A 6-qubit statevector simulator. Not a quantum cloud."
-    };
-    setStatus(hints[next] || "");
+    setPressed(next);
+    dock.hidden = next === "quantum";
+    box.placeholder = PLACE[next];
+    retitle();
+    say(HINT[next]);
+    if (next !== "quantum") box.focus();
   }
 
-  function commandOf(text) {
-    var s = String(text || "").trim();
-    var low = s.toLowerCase();
-    if (/^(tour|show me what you can do|demo)$/.test(low)) return { type: "tour" };
-    if (/^(stop|stop talking|stop listening)$/.test(low)) return { type: "stop" };
-    if (/^(clear|reset)$/.test(low)) return { type: "clear" };
-    if (/^(listen|start listening)$/.test(low)) return { type: "listen" };
-    if (/^bell( pair)?$/.test(low) || low === "quantum bell") return { type: "bell" };
-    var tail = function (m) { return s.slice(s.length - m[1].length).trim(); };
-    var m = low.match(/^(?:search|look up|wiki)\s+(.+)/);
-    if (m) return { type: "search", q: tail(m) };
-    m = low.match(/^(?:image|draw|picture)\s+(?:of\s+)?(.+)/);
-    if (m) return { type: "image", q: tail(m) };
-    m = low.match(/^(?:gif|giphy)\s+(?:of\s+)?(.+)/);
-    if (m) return { type: "gif", q: tail(m) };
-    m = low.match(/^(?:video|film|animate)\s+(?:of\s+)?(.+)/);
-    if (m) return { type: "video", q: tail(m) };
-    m = low.match(/^(?:say|speak|read)\s+(.+)/);
-    if (m) return { type: "speak", q: s.replace(/^(?:say|speak|read)\s+/i, "") };
-    if (low === "share screen" || low === "share my screen") return { type: "screen" };
-    return null;
+  function addMsg(log, role, who, text, url) {
+    if (log.id === "chat-log") {
+      var hero = document.getElementById("chat-empty");
+      if (hero) hero.remove();
+    }
+    var wrap = document.createElement("div");
+    wrap.className = "msg " + role;
+    var name = document.createElement("div");
+    name.className = "who";
+    name.textContent = who;
+    var p = document.createElement("p");
+    p.textContent = text;
+    wrap.appendChild(name);
+    wrap.appendChild(p);
+    if (url) {
+      var a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noreferrer";
+      a.textContent = "Open source";
+      wrap.appendChild(a);
+    }
+    log.appendChild(wrap);
+    wrap.scrollIntoView({ block: "nearest" });
   }
 
-  function button(label, fn) {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "ghost";
-    b.textContent = label;
-    b.addEventListener("click", fn);
-    actions.appendChild(b);
-    return b;
+  function dontKnow(text) {
+    text = String(text || "");
+    return text.indexOf("I don't know that") === 0 || text.indexOf("I don't have") === 0;
   }
 
-  function showPicture(prompt) {
-    setMode("image");
-    VexMedia.drawScene(view.getContext("2d"), view.width, view.height, prompt, 0);
-    button("Download PNG", function () {
-      view.toBlob(function (blob) { VexMedia.download("vex-image.png", blob); });
-    });
-    add("sys", "image", "Local picture ready. It is generative art, not a photograph.");
-  }
-
-  function showGif(prompt) {
-    setMode("gif");
-    VexMedia.drawScene(view.getContext("2d"), view.width, view.height, prompt, 0);
-    add("sys", "gif", "Building a GIF on this device…");
-    setTimeout(function () {
-      var blob = VexMedia.makeGif(prompt);
-      button("Download GIF", function () { VexMedia.download("vex.gif", blob); });
-      button("Open Giphy search", function () {
-        window.open("https://giphy.com/search/" + encodeURIComponent(prompt), "_blank", "noreferrer");
+  function showAnswer(log, question, spoken) {
+    function paint(who, text, url) {
+      addMsg(log, "bot", who, text, url);
+      if (spoken) speak(text);
+    }
+    if (!model) {
+      return VexSearch.lookup(question).then(function (hit) {
+        if (hit.ok) paint(hit.title || "Source", hit.extract, hit.url);
+        else paint("vexAI", hit.text);
       });
-      add("sys", "gif", "GIF ready. This is not the Giphy catalog. The other button just opens their site.");
-    }, 30);
+    }
+    var local = model.answer(question);
+    var live = /\b(weather|forecast|temperature)\b/i.test(question) || dontKnow(local);
+    if (!live) {
+      paint("vex-tiny", local);
+      return Promise.resolve();
+    }
+    say("Looking it up…");
+    return VexSearch.lookup(question).then(function (hit) {
+      say(HINT[mode]);
+      if (hit.ok) paint(hit.title || "Source", hit.extract, hit.url);
+      else paint("vexAI", hit.text || local);
+    });
   }
 
-  function showVideo(prompt) {
-    setMode("video");
-    if (!view.captureStream || typeof MediaRecorder === "undefined") {
-      add("sys", "video", "This browser cannot record a WebM. Use GIF mode instead.");
-      showGif(prompt);
+  function speak(text) {
+    return new Promise(function (resolve) {
+      if (!window.speechSynthesis) {
+        say("This browser cannot speak.");
+        resolve();
+        return;
+      }
+      var utter = new SpeechSynthesisUtterance(String(text || "").slice(0, 500));
+      utter.lang = "en-US";
+      var pick = document.getElementById("voice-pick");
+      if (pick && pick.value) {
+        var voice = window.speechSynthesis.getVoices().filter(function (item) { return item.name === pick.value; })[0];
+        if (voice) utter.voice = voice;
+      }
+      utter.onend = resolve;
+      utter.onerror = resolve;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+    });
+  }
+
+  function stopSpeak() {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  }
+
+  function stopListen() {
+    if (recognizer) {
+      recognizer.onresult = null;
+      recognizer.onerror = null;
+      try { recognizer.stop(); } catch (err) { /* already stopped */ }
+      recognizer = null;
+    }
+  }
+
+  function listen() {
+    var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Rec) {
+      say("This browser has no microphone recognition. Type instead, or use Voice to hear text.");
       return;
     }
-    var t0 = performance.now();
-    var stream = view.captureStream(12);
-    var rec = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : undefined });
+    stopListen();
+    stopSpeak();
+    recognizer = new Rec();
+    recognizer.lang = "en-US";
+    recognizer.onresult = function (event) {
+      var said = event.results[0][0].transcript;
+      recognizer = null;
+      retitle();
+      addMsg(document.getElementById("talk-log"), "user", "You", said);
+      showAnswer(document.getElementById("talk-log"), said, true);
+    };
+    recognizer.onerror = function () {
+      recognizer = null;
+      retitle();
+      say("No speech detected, or the microphone was blocked.");
+    };
+    recognizer.start();
+    go.textContent = "Listening…";
+    say("Listening. Say one sentence.");
+  }
+
+  function draw(prompt) {
+    picture = String(prompt || "").trim();
+    if (!picture) {
+      say("Describe a picture first.");
+      return;
+    }
+    VexMedia.drawScene(view.getContext("2d"), view.width, view.height, picture, 0);
+    view.hidden = false;
+    png.disabled = false;
+    gif.disabled = false;
+    video.disabled = false;
+    say("Picture ready. Download PNG, GIF, or video.");
+  }
+
+  function downloadPng() {
+    if (!picture) return;
+    view.toBlob(function (blob) {
+      if (!blob) { say("Could not export the PNG."); return; }
+      VexMedia.download("vex-image.png", blob);
+      say("PNG downloaded.");
+    });
+  }
+
+  function downloadGif() {
+    if (!picture || gif.disabled) return;
+    gif.disabled = true;
+    gif.textContent = "Making GIF…";
+    setTimeout(function () {
+      try {
+        VexMedia.download("vex.gif", VexMedia.makeGif(picture));
+        say("GIF downloaded. It is drawn here, not pulled from Giphy.");
+      } catch (err) {
+        say("Could not build the GIF.");
+      }
+      gif.disabled = false;
+      gif.textContent = "Download GIF";
+    }, 40);
+  }
+
+  function downloadVideo() {
+    if (!picture || video.disabled) return;
+    if (!view.captureStream || typeof MediaRecorder === "undefined") {
+      say("This browser cannot record video. Download a GIF instead.");
+      return;
+    }
+    var mime = "";
+    if (MediaRecorder.isTypeSupported("video/webm;codecs=vp8")) mime = "video/webm;codecs=vp8";
+    else if (MediaRecorder.isTypeSupported("video/webm")) mime = "video/webm";
+    var rec;
+    try {
+      rec = new MediaRecorder(view.captureStream(12), mime ? { mimeType: mime } : undefined);
+    } catch (err) {
+      say("This browser cannot record video. Download a GIF instead.");
+      return;
+    }
     var chunks = [];
-    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    video.disabled = true;
+    video.textContent = "Recording…";
+    rec.ondataavailable = function (event) { if (event.data && event.data.size) chunks.push(event.data); };
     rec.onstop = function () {
+      video.disabled = false;
+      video.textContent = "Download video";
       var blob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
-      button("Download WebM", function () { VexMedia.download("vex-clip.webm", blob); });
-      add("sys", "video", "Clip ready. It is the local drawing in motion, not a film model.");
+      if (!blob.size) { say("The recording was empty. Download a GIF instead."); return; }
+      VexMedia.download("vex-clip.webm", blob);
+      say("Video downloaded.");
     };
     rec.start();
+    var started = performance.now();
     function frame(now) {
-      var t = Math.min(1, (now - t0) / 3000);
-      VexMedia.drawScene(view.getContext("2d"), view.width, view.height, prompt, t);
+      var t = Math.min(1, (now - started) / 2800);
+      VexMedia.drawScene(view.getContext("2d"), view.width, view.height, picture, t);
       if (t < 1) requestAnimationFrame(frame);
       else rec.stop();
     }
     requestAnimationFrame(frame);
   }
 
-  function speak(text) {
-    return new Promise(function (resolve) {
-      if (!window.speechSynthesis) return resolve();
-      var u = new SpeechSynthesisUtterance(String(text || "").slice(0, 500));
-      u.lang = "en-US";
-      u.onend = resolve;
-      u.onerror = resolve;
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(u);
+  function searchFor(query) {
+    var q = String(query || "").trim();
+    if (!q) { say("Type what you want to look up."); return; }
+    var empty = document.getElementById("search-empty");
+    if (empty) empty.remove();
+    say("Looking it up…");
+    VexSearch.lookup(q).then(function (hit) {
+      say(HINT.search);
+      var card = document.createElement("article");
+      card.className = "card";
+      var title = document.createElement("h2");
+      title.textContent = hit.title || "Result";
+      var body = document.createElement("p");
+      body.textContent = hit.ok ? hit.extract : hit.text;
+      card.appendChild(title);
+      card.appendChild(body);
+      if (hit.ok && hit.url) {
+        var link = document.createElement("a");
+        link.href = hit.url;
+        link.target = "_blank";
+        link.rel = "noreferrer";
+        link.textContent = "Open source";
+        card.appendChild(document.createElement("br"));
+        card.appendChild(link);
+      }
+      var log = document.getElementById("search-log");
+      log.insertBefore(card, log.firstChild);
     });
   }
 
-  function buildVoice() {
-    stage.hidden = false;
-    view.hidden = true;
-    qbox.hidden = false;
-    qbox.innerHTML = "";
-    var area = document.createElement("textarea");
-    area.value = "vexAI is free for everyone. Local models are unmetered.";
-    area.style.width = "min(960px, 100%)";
-    area.style.minHeight = "80px";
-    qbox.appendChild(area);
-    button("Speak", function () { speak(area.value); });
-  }
-
-  function buildControl() {
-    stage.hidden = false;
-    view.hidden = true;
-    screen.hidden = false;
-    button("Share a window", shareScreen);
-    button("Run the tour", function () { tour(); });
-    add("sys", "control", "Commands: search …, image …, video …, gif …, speak …, quantum bell, tour, stop. Sharing a window only previews it here. There is no vision model, so I will not pretend to see what is on it.");
-  }
-
-  function shareScreen() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-      add("sys", "control", "This browser cannot share a window.");
-      return;
+  function paintCircuit() {
+    var line = document.getElementById("circuit");
+    if (!gates.length) line.textContent = "Empty circuit. |00⟩ probability is 1.";
+    else {
+      line.textContent = gates.map(function (gate) {
+        return gate.op === "CNOT" ? "CNOT " + gate.c + "→" + gate.t : gate.op + " q" + gate.q;
+      }).join("  ·  ");
     }
-    navigator.mediaDevices.getDisplayMedia({ video: true }).then(function (stream) {
-      screen.hidden = false;
-      screen.srcObject = stream;
-      add("sys", "control", "Preview is local. I am not describing the picture, because I cannot see it.");
-    }).catch(function () {
-      add("sys", "control", "Screen share was cancelled.");
-    });
-  }
-
-  var qState = { n: 2, gates: [] };
-
-  function buildQuantum() {
-    qbox.innerHTML = "";
-    actions.innerHTML = "";
-    var gates = document.createElement("div");
-    gates.className = "qgates";
-    qbox.appendChild(gates);
-    var probs = document.createElement("div");
-    probs.className = "probs";
-    qbox.appendChild(probs);
-    function paint() {
-      gates.innerHTML = "";
-      if (!qState.gates.length) gates.textContent = "Empty circuit. |0…0⟩ with probability 1.";
-      qState.gates.forEach(function (g, i) {
-        var s = document.createElement("span");
-        s.textContent = g.op === "CNOT" ? "CNOT " + g.c + "→" + g.t : g.op + " q" + g.q;
-        gates.appendChild(s);
-        var x = document.createElement("button");
-        x.type = "button";
-        x.className = "ghost";
-        x.textContent = "remove";
-        x.addEventListener("click", function () { qState.gates.splice(i, 1); paint(); runCircuit(probs); });
-        gates.appendChild(x);
-      });
-    }
-    function addGate(g) { qState.gates.push(g); paint(); runCircuit(probs); }
-    [["H", 0], ["X", 0], ["Z", 0]].forEach(function (pair) {
-      button(pair[0] + " on q0", function () { addGate({ op: pair[0], q: 0 }); });
-    });
-    button("H on q1", function () { addGate({ op: "H", q: 1 }); });
-    button("CNOT 0→1", function () { addGate({ op: "CNOT", c: 0, t: 1 }); });
-    button("Bell pair", function () {
-      qState.n = 2;
-      qState.gates = [{ op: "H", q: 0 }, { op: "CNOT", c: 0, t: 1 }];
-      paint();
-      runCircuit(probs);
-    });
-    button("Reset", function () { qState.gates = []; paint(); runCircuit(probs); });
-    paint();
-    runCircuit(probs);
-  }
-
-  function runCircuit(probsEl) {
-    var target = probsEl || qbox.querySelector(".probs");
-    if (!target) return;
-    var out = VexQuantum.run(qState.n, qState.gates);
-    target.innerHTML = "";
-    out.probs.forEach(function (p, i) {
-      if (p < 0.0005) return;
+    var out = VexQuantum.run(2, gates);
+    var host = document.getElementById("probs");
+    host.innerHTML = "";
+    out.probs.forEach(function (prob, index) {
+      if (prob < 0.0005) return;
       var row = document.createElement("div");
       row.className = "prob";
-      var name = document.createElement("span");
-      name.textContent = "|" + VexQuantum.bits(i, qState.n) + "⟩ " + (p * 100).toFixed(1) + "%";
+      var label = document.createElement("span");
+      label.textContent = "|" + VexQuantum.bits(index, 2) + "⟩  " + (prob * 100).toFixed(1) + "%";
       var bar = document.createElement("div");
       bar.className = "bar";
       var fill = document.createElement("span");
-      fill.style.width = Math.min(100, p * 100) + "%";
+      fill.style.width = Math.min(100, prob * 100) + "%";
       bar.appendChild(fill);
-      row.appendChild(name);
+      row.appendChild(label);
       row.appendChild(bar);
-      target.appendChild(row);
+      host.appendChild(row);
     });
   }
 
-  function isDontKnow(text) {
-    return String(text || "").indexOf("I don't know that") === 0 || String(text || "").indexOf("I don't have") === 0;
+  function addGate(gate) {
+    gates.push(gate);
+    paintCircuit();
   }
 
-  function replyFromModel(question) {
-    var answer = model.answer(question);
-    if (!isDontKnow(answer)) {
-      add("bot", "vex-tiny", answer);
-      return Promise.resolve(answer);
-    }
-    return VexSearch.lookup(question).then(function (hit) {
-      if (hit.ok) {
-        add("bot", hit.title || "source", hit.extract, hit.url);
-        return hit.extract;
+  function runBell() {
+    gates = [{ op: "H", q: 0 }, { op: "CNOT", c: 0, t: 1 }];
+    paintCircuit();
+    say("Bell pair. |00⟩ and |11⟩ should each be about 50%.");
+  }
+
+  function wireGates() {
+    var host = document.getElementById("gates");
+    [
+      ["H q0", function () { addGate({ op: "H", q: 0 }); }],
+      ["X q0", function () { addGate({ op: "X", q: 0 }); }],
+      ["Z q0", function () { addGate({ op: "Z", q: 0 }); }],
+      ["H q1", function () { addGate({ op: "H", q: 1 }); }],
+      ["CNOT 0→1", function () { addGate({ op: "CNOT", c: 0, t: 1 }); }],
+      ["Bell pair", runBell],
+      ["Reset", function () { gates = []; paintCircuit(); say(HINT.quantum); }]
+    ].forEach(function (item) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.textContent = item[0];
+      button.addEventListener("click", item[1]);
+      host.appendChild(button);
+    });
+    paintCircuit();
+  }
+
+  function suggestions(id, rows, fn) {
+    var host = document.getElementById(id);
+    rows.forEach(function (label) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.addEventListener("click", function () { fn(label); });
+      host.appendChild(button);
+    });
+  }
+
+  function fillVoices() {
+    var pick = document.getElementById("voice-pick");
+    if (!window.speechSynthesis || pick.options.length) return;
+    var voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return;
+    voices.forEach(function (voice) {
+      var option = document.createElement("option");
+      option.value = voice.name;
+      option.textContent = voice.name;
+      pick.appendChild(option);
+    });
+  }
+
+  function submit(raw) {
+    var text = String(raw || "").trim();
+    var cmd = slash(text);
+    if (cmd) {
+      box.value = "";
+      retitle();
+      if (cmd.name === "bad") { say("Unknown command. Use /search, /image, /speak, /bell, or /stop."); return; }
+      if (cmd.name === "stop") { stopListen(); stopSpeak(); say("Stopped."); return; }
+      if (cmd.name === "bell") { setMode("quantum"); runBell(); return; }
+      setMode(cmd.name);
+      if (cmd.name === "search" && cmd.rest) searchFor(cmd.rest);
+      else if (cmd.name === "image" && cmd.rest) draw(cmd.rest);
+      else if (cmd.name === "voice" && cmd.rest) { box.value = cmd.rest; speak(cmd.rest); }
+      else if ((cmd.name === "chat" || cmd.name === "talk") && cmd.rest) {
+        var log = document.getElementById(cmd.name + "-log");
+        addMsg(log, "user", "You", cmd.rest);
+        showAnswer(log, cmd.rest, cmd.name === "talk");
       }
-      add("bot", "vex-tiny", hit.text || answer);
-      return hit.text || answer;
-    });
-  }
-
-  function submit(text) {
-    var question = String(text || "").trim();
-    if (!question || !model) return;
-    add("user", "you", question);
-    var cmd = commandOf(question);
-    if (cmd) return runCommand(cmd);
-    if (mode === "search") return runCommand({ type: "search", q: question });
-    if (mode === "image") return runCommand({ type: "image", q: question });
-    if (mode === "video") return runCommand({ type: "video", q: question });
-    if (mode === "gif") return runCommand({ type: "gif", q: question });
-    if (mode === "voice") return speak(question);
-    if (mode === "quantum" && /bell/i.test(question)) return runCommand({ type: "bell" });
-    replyFromModel(question).then(function (spoken) {
-      if (mode === "talk") speak(spoken);
-    });
-  }
-
-  function runCommand(cmd) {
-    if (cmd.type === "stop") {
-      listening = false;
-      if (recognizer) recognizer.stop();
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
-      add("sys", "control", "Stopped.");
       return;
     }
-    if (cmd.type === "clear") {
-      logEl.innerHTML = "";
-      chips = document.createElement("div");
-      chips.id = "chips";
-      chips.className = "chips";
-      logEl.appendChild(chips);
-      paintChips();
+    if (!text && mode === "talk") { listen(); return; }
+    if (!text) { say("Type something first."); return; }
+    box.value = "";
+    retitle();
+    if (mode === "chat" || mode === "talk") {
+      var thread = document.getElementById(mode + "-log");
+      addMsg(thread, "user", "You", text);
+      showAnswer(thread, text, mode === "talk");
       return;
     }
-    if (cmd.type === "listen") return startTalk();
-    if (cmd.type === "search") {
-      setMode("search");
-      add("sys", "control", "Searching Wikipedia for “" + cmd.q + "”.");
-      return VexSearch.lookup(cmd.q).then(function (hit) {
-        if (hit.ok) add("bot", hit.title || "source", hit.extract, hit.url);
-        else add("bot", "search", hit.text);
-      });
-    }
-    if (cmd.type === "image") return showPicture(cmd.q);
-    if (cmd.type === "gif") return showGif(cmd.q);
-    if (cmd.type === "video") return showVideo(cmd.q);
-    if (cmd.type === "speak") return speak(cmd.q);
-    if (cmd.type === "screen") return shareScreen();
-    if (cmd.type === "bell") {
-      setMode("quantum");
-      qState.n = 2;
-      qState.gates = [{ op: "H", q: 0 }, { op: "CNOT", c: 0, t: 1 }];
-      buildQuantum();
-      add("sys", "quantum", "Bell pair: H on qubit 0, then CNOT onto qubit 1. |00⟩ and |11⟩ should each be about 50%.");
-      return;
-    }
-    if (cmd.type === "tour") return tour();
+    if (mode === "search") { searchFor(text); return; }
+    if (mode === "image") { draw(text); return; }
+    if (mode === "voice") { speak(text); return; }
   }
 
-  function tour() {
-    add("sys", "control", "Tour: Wikipedia, then a Bell pair, then a local picture. I am clicking the studio, not your computer.");
-    return VexSearch.lookup("Ada Lovelace").then(function (hit) {
-      setMode("search");
-      if (hit.ok) add("bot", "wikipedia", hit.extract, hit.url);
-      setMode("quantum");
-      qState = { n: 2, gates: [{ op: "H", q: 0 }, { op: "CNOT", c: 0, t: 1 }] };
-      buildQuantum();
-      add("sys", "quantum", "That circuit is entanglement, not a chat answer.");
-      showPicture("cyan quantum rings");
-    });
-  }
-
-  function startTalk() {
-    var R = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!R) {
-      add("sys", "talk", "This browser has no speech recognizer. Type instead, or use Voice mode to hear text.");
-      return;
-    }
-    listening = true;
-    setMode("talk");
-    recognizer = new R();
-    recognizer.lang = "en-US";
-    recognizer.onresult = function (event) {
-      var said = event.results[0][0].transcript;
-      listening = false;
-      submit(said);
-    };
-    recognizer.onerror = function () {
-      listening = false;
-      add("sys", "talk", "I didn't catch that. Chrome may also block the mic until you allow it.");
-    };
-    recognizer.start();
-    add("sys", "talk", "Listening. One phrase, then I answer.");
-  }
-
-  document.getElementById("modes").addEventListener("click", function (event) {
-    var btn = event.target.closest("button");
-    if (!btn) return;
-    setMode(btn.getAttribute("data-mode"));
+  document.getElementById("tabs").addEventListener("click", function (event) {
+    var button = event.target.closest("button");
+    if (!button) return;
+    setMode(button.getAttribute("data-mode"));
   });
-
   form.addEventListener("submit", function (event) {
     event.preventDefault();
-    var value = box.value;
-    box.value = "";
-    submit(value);
+    submit(box.value);
   });
-
+  box.addEventListener("input", function () {
+    box.style.height = "auto";
+    box.style.height = Math.min(140, box.scrollHeight) + "px";
+    retitle();
+  });
   box.addEventListener("keydown", function (event) {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      form.requestSubmit();
+      submit(box.value);
     }
   });
+  png.addEventListener("click", downloadPng);
+  gif.addEventListener("click", downloadGif);
+  video.addEventListener("click", downloadVideo);
+  document.getElementById("stop-voice").addEventListener("click", function () {
+    stopSpeak();
+    say("Stopped.");
+  });
+
+  suggestions("chat-suggest", ["Is vexAI free?", "What do the tabs do?", "How do I draw a picture?"], function (label) {
+    addMsg(document.getElementById("chat-log"), "user", "You", label);
+    showAnswer(document.getElementById("chat-log"), label, false);
+  });
+  suggestions("search-suggest", ["Ada Lovelace", "quantum computing", "weather in Ludhiana"], searchFor);
+  suggestions("image-suggest", ["cyan quantum rings", "neon city at night", "planet with a ring"], draw);
+  wireGates();
+  if (window.speechSynthesis) {
+    fillVoices();
+    if (window.speechSynthesis.onvoiceschanged !== undefined) window.speechSynthesis.onvoiceschanged = fillVoices;
+  }
 
   fetch("vex-tiny.json").then(function (res) {
     if (!res.ok) throw new Error("load");
     return res.json();
   }).then(function (meta) {
     model = VexTiny.load(meta);
-    dontKnow = meta.answers[meta.oos_index];
-    send.disabled = false;
+    go.disabled = false;
     setMode("chat");
-    setStatus("Ready · " + meta.param_count.toLocaleString() + " parameters · billed 0 · world questions use a source");
+    say("Ready. " + meta.param_count.toLocaleString() + " parameters. No token bill.");
   }).catch(function () {
-    setStatus("The model file did not load.");
+    go.disabled = false;
+    setMode("chat");
+    say("The local model file did not load. Search, Image, Voice, and Quantum still work.");
   });
 })();

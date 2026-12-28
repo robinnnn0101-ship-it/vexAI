@@ -3,54 +3,90 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#05060B">
-  <meta name="description" content="vexAI studio. Free handbook model, Wikipedia sources, voice, local image video and GIF, and a quantum circuit lab.">
-  <title>vexAI studio</title>
+  <meta name="theme-color" content="#07080c">
+  <meta name="description" content="vexAI studio. Chat, talk, search, image, voice, and a quantum circuit lab.">
+  <title>vexAI</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="studio.css">
 </head>
 <body>
-  <div class="app">
-    <aside class="side">
-      <div class="mark"><span>vex</span>AI</div>
-      <div class="kicker">studio · free</div>
-      <p class="honest">Ask a factual question. The answer is the source text, with a link. Weather is a live reading.</p>
-      <div class="modes" id="modes">
-        <button type="button" data-mode="chat" class="active">Chat</button>
-        <button type="button" data-mode="talk">Talk</button>
-        <button type="button" data-mode="search">Search</button>
-        <button type="button" data-mode="image">Image</button>
-        <button type="button" data-mode="video">Video</button>
-        <button type="button" data-mode="gif">GIF</button>
-        <button type="button" data-mode="voice">Voice</button>
-        <button type="button" data-mode="control">Control</button>
-        <button type="button" data-mode="quantum">Quantum</button>
+  <header class="top">
+    <a class="brand" href="https://github.com/robinnnn0101-ship-it/vexAI">vexAI</a>
+    <nav id="tabs" aria-label="Studio">
+      <button type="button" data-mode="chat" aria-pressed="true">Chat</button>
+      <button type="button" data-mode="talk">Talk</button>
+      <button type="button" data-mode="search">Search</button>
+      <button type="button" data-mode="image">Image</button>
+      <button type="button" data-mode="voice">Voice</button>
+      <button type="button" data-mode="quantum">Quantum</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel" id="panel-chat" data-panel="chat">
+      <div class="empty" id="chat-empty">
+        <h1>Ask vexAI.</h1>
+        <p>Questions about vexAI are answered by the local model. Other facts come back as the source text, with a link.</p>
       </div>
-      <a class="repo" href="https://github.com/robinnnn0101-ship-it/vexAI">Source on GitHub</a>
-    </aside>
-    <main>
-      <section class="stage" id="stage" hidden>
-        <canvas id="view" width="960" height="540"></canvas>
-        <video class="preview" id="screen" hidden autoplay playsinline></video>
-        <div id="quantum-box"></div>
-        <div class="actions" id="actions"></div>
-      </section>
-      <div class="log" id="log">
-        <div class="intro" id="intro">
-          <h1>Ask it. Check the source.</h1>
-          <p>Chat knows vexAI. World facts are quoted from Wikipedia or refused. Talk uses your microphone. Pictures, video, and GIFs are drawn on this device.</p>
-        </div>
-        <div class="chips" id="chips"></div>
+      <div id="chat-log" class="thread"></div>
+      <div class="suggest" id="chat-suggest"></div>
+    </section>
+
+    <section class="panel" id="panel-talk" data-panel="talk" hidden>
+      <div class="empty">
+        <h1>Talk.</h1>
+        <p>Press Listen and say one sentence. The answer is spoken back. You can also type it.</p>
       </div>
-      <div class="dock">
-        <form id="form">
-          <textarea id="box" rows="1" maxlength="500" placeholder="Ask, or say: search Ada Lovelace" aria-label="Message"></textarea>
-          <button class="send" id="send" type="submit" disabled>Send</button>
-        </form>
-        <div class="status" id="status" role="status">Loading model…</div>
+      <div id="talk-log" class="thread"></div>
+    </section>
+
+    <section class="panel" id="panel-search" data-panel="search" hidden>
+      <div class="empty" id="search-empty">
+        <h1>Search.</h1>
+        <p>A person, place, or idea returns the Wikipedia introduction. Weather needs a city.</p>
       </div>
-    </main>
-  </div>
+      <div id="search-log"></div>
+      <div class="suggest" id="search-suggest"></div>
+    </section>
+
+    <section class="panel" id="panel-image" data-panel="image" hidden>
+      <div class="tools">
+        <button type="button" id="png" disabled>Download PNG</button>
+        <button type="button" id="gif" disabled>Download GIF</button>
+        <button type="button" id="video" disabled>Download video</button>
+      </div>
+      <canvas id="view" width="960" height="540" hidden></canvas>
+      <div class="suggest" id="image-suggest"></div>
+    </section>
+
+    <section class="panel" id="panel-voice" data-panel="voice" hidden>
+      <div class="empty">
+        <h1>Voice.</h1>
+        <p>Type anything, then Speak. This only reads the text. It does not use the microphone.</p>
+      </div>
+      <div class="tools">
+        <label>Voice <select id="voice-pick"></select></label>
+        <button type="button" id="stop-voice">Stop</button>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-quantum" data-panel="quantum" hidden>
+      <p class="lead">Two qubits, starting at |00⟩. Each button changes the circuit and updates the probabilities.</p>
+      <div class="tools" id="gates"></div>
+      <p id="circuit" class="circuit">Empty circuit.</p>
+      <div id="probs"></div>
+    </section>
+  </main>
+
+  <footer class="dock" id="dock">
+    <form id="form">
+      <label class="sr" for="box">Message</label>
+      <textarea id="box" rows="1" maxlength="500" placeholder="Message"></textarea>
+      <button type="submit" id="go" disabled>Send</button>
+    </form>
+    <p class="hint" id="hint" role="status">Loading model…</p>
+  </footer>
+
   <script src="tiny.js"></script>
   <script src="search.js"></script>
   <script src="quantum.js"></script>
