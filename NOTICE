@@ -1,0 +1,9 @@
+vexAI
+Copyright 2026 Vexlore
+
+This product includes software developed at Vexlore and licensed under the
+Apache License, Version 2.0. See the LICENSE file.
+
+The reference engine ships no neural-network weights. Models you attach
+through the Ollama or OpenAI-compatible providers are not part of this
+work and remain under their own terms.

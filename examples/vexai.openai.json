@@ -1,0 +1,19 @@
+{
+  "default_model": "vex-1",
+  "max_concurrent": 32,
+  "models": {
+    "vex-1": {
+      "provider": "openai",
+      "upstream": "served-model-name",
+      "base_url": "http://127.0.0.1:8000/v1",
+      "api_key_env": "VEXAI_API_KEY",
+      "fallbacks": ["vex-instant"],
+      "timeout": 120,
+      "max_tokens": 512
+    },
+    "vex-instant": {
+      "provider": "echo",
+      "max_tokens": 256
+    }
+  }
+}

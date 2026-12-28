@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180" role="img" aria-label="vexAI">
+  <rect width="720" height="180" rx="18" fill="#05060B"/>
+  <text x="48" y="104" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="78" font-weight="700" fill="#22D3EE">vex</text>
+  <text x="246" y="104" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="78" font-weight="700" fill="#F4F7FB">AI</text>
+  <text x="50" y="142" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" letter-spacing="3.5" fill="#34D399">INFERENCE RUNTIME</text>
+</svg>

@@ -1,2 +1,143 @@
-# vexAI
-vexAI — open inference runtime. OpenAI-compatible streaming, routing, and failover for the fastest path to models you run yourself.
+<p align="center">
+  <img src="docs/logo.svg" alt="vexAI" width="640">
+</p>
+
+<p align="center">
+  <strong>Open inference runtime from Vexlore.</strong><br>
+  One OpenAI-compatible server. Streaming. Failover. No hidden benchmark theater.
+</p>
+
+<p align="center">
+  <a href="https://github.com/robinnnn0101-ship-it/vexAI/actions/workflows/ci.yml"><img src="https://github.com/robinnnn0101-ship-it/vexAI/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-22D3EE" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/license-Apache--2.0-9945FF" alt="Apache-2.0">
+  <img src="https://img.shields.io/badge/protocol-OpenAI%20compatible-34D399" alt="OpenAI compatible">
+</p>
+
+vexAI is the serving path in front of a model. It speaks the chat-completions API, flushes tokens as they arrive, and fails over **before the first token** if the upstream is dead.
+
+The flagship alias is `vex-1`. In this repository that alias is backed by a deterministic reference engine, so a fresh clone runs with nothing to download. Point `vex-1` at [Ollama](https://ollama.com) or any OpenAI-compatible server and the intelligence is that model's. vexAI's job is the path: short, measured, and honest when it breaks.
+
+This is not a weight dump, and it does not reprint another lab's scores as its own.
+
+## Status
+
+| | 0.1.0 |
+|---|---|
+| `POST /v1/chat/completions` | yes |
+| Streaming SSE | yes |
+| Ollama provider | yes |
+| OpenAI-compatible provider (vLLM, llama.cpp server, and others) | yes |
+| Failover before the first token | yes |
+| Reference engine (`vex-instant`) | yes — not a neural net |
+| Bundled neural weights | no |
+| Authentication | no — default bind is localhost |
+
+## 60 seconds
+
+Requires Python 3.10 or newer. No install step.
+
+```bash
+git clone https://github.com/robinnnn0101-ship-it/vexAI.git
+cd vexAI
+python3 -m vexai serve
+```
+
+Another shell:
+
+```bash
+curl -sS http://127.0.0.1:8787/v1/chat/completions \
+  -H 'content-type: application/json' \
+  -d '{"model":"vex-1","messages":[{"role":"user","content":"(2+2)*3"}]}'
+```
+
+```bash
+python3 -m vexai chat "who are you?"
+python3 -m vexai bench
+```
+
+`bench` measures the **reference-engine floor** on your machine. The report says so on the first lines. It is not a model leaderboard number. Do not publish it as one.
+
+## Attach a real model
+
+`examples/vexai.ollama.json` routes `vex-1` to a local Ollama model and keeps `vex-instant` as the fallback if Ollama is down.
+
+```bash
+# terminal A — weights you already pulled
+ollama serve
+ollama pull llama3.2
+
+# terminal B
+python3 -m vexai serve --config examples/vexai.ollama.json
+```
+
+Any server that implements `POST /v1/chat/completions` works the same way. Copy [`examples/vexai.openai.json`](examples/vexai.openai.json), set the upstream model name, and export the key in the environment. Keys in the JSON file are ignored on purpose.
+
+```bash
+export VEXAI_API_KEY=...
+python3 -m vexai serve --config examples/vexai.openai.json
+```
+
+Failover rule: if the primary errors **before** it yields a token, vexAI tries the fallback list. If a token has already been sent, the stream is not silently swapped onto another model.
+
+## API
+
+| Method | Path | |
+|---|---|---|
+| `GET` | `/health` | liveness |
+| `GET` | `/v1/models` | aliases, no secrets |
+| `POST` | `/v1/chat/completions` | stream or assemble |
+| `GET` | `/v1/stats` | inflight, completed, busy rejects |
+
+Token counts are whitespace approximations, not a tokenizer. Details and curl for streaming are in [docs/api.md](docs/api.md). The hot path is described in [docs/architecture.md](docs/architecture.md). What `vex-1` is, and is not, is in [model/MODEL_CARD.md](model/MODEL_CARD.md).
+
+The server binds `127.0.0.1:8787` unless you pass `--host`. There is no auth in 0.1.0. Do not expose it on an open network.
+
+## Docker
+
+```bash
+docker build -t vexai .
+docker run --rm -p 8787:8787 vexai
+```
+
+To use a config, mount it and override the command:
+
+```bash
+docker run --rm -p 8787:8787 \
+  -v "$PWD/examples/vexai.ollama.json:/config.json:ro" \
+  --add-host=host.docker.internal:host-gateway \
+  vexai serve --host 0.0.0.0 --port 8787 --config /config.json
+```
+
+Inside the container, point `base_url` at `http://host.docker.internal:11434`, not `127.0.0.1`.
+
+## Layout
+
+```text
+vexai/            runtime: config, engine, providers, HTTP, CLI
+tests/            unit tests, stdlib only
+examples/         echo, Ollama, and OpenAI-compatible configs
+docs/             API and architecture
+model/            model card for the aliases this repo ships
+```
+
+## Develop
+
+```bash
+python3 -m unittest discover -s tests -t . -v
+python3 -m vexai bench --requests 32 --concurrency 4
+```
+
+Optional editable install, so the `vexai` command is on `PATH`:
+
+```bash
+pip install -e .
+```
+
+The runtime imports nothing outside the standard library. Keep it that way unless a dependency earns its place.
+
+Contributing rules, including the ban on borrowed benchmark claims, are in [CONTRIBUTING.md](CONTRIBUTING.md). Security notes are in [SECURITY.md](SECURITY.md). The short roadmap is in [ROADMAP.md](ROADMAP.md).
+
+## License
+
+[Apache-2.0](LICENSE). Copyright 2026 Vexlore.
