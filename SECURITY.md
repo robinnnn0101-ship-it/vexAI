@@ -4,6 +4,7 @@
 
 | Version | Status |
 |---|---|
+| 0.4.x | supported |
 | 0.3.x | supported |
 | 0.2.x | supported |
 | 0.1.x | supported |

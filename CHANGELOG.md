@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 — 2026-12-28
+
+Studio modes on the free page. The handbook model was retrained so it describes them accurately.
+
+- Talk: browser speech recognition and spoken replies
+- Search: Wikipedia, with the article link, or a refusal. No live weather or news
+- Image, video, and GIF: generated on the device. Not a photo model and not the Giphy catalog
+- Voice: text to speech
+- Control: drives this page only, including an optional local window preview
+- Quantum: a real statevector simulator, up to 6 qubits
+- Facts are not guaranteed. Handbook answers are about vexAI. World facts are quoted or refused
+
 ## 0.3.0 — 2026-12-28
 
 vex-tiny, a real small model, and a free page where anyone can use it.

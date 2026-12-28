@@ -15,11 +15,23 @@
 </p>
 
 <p align="center">
-  <a href="https://robinnnn0101-ship-it.github.io/vexAI/"><strong>Use vex-tiny free in the browser</strong></a>
+  <a href="https://robinnnn0101-ship-it.github.io/vexAI/"><strong>Open the free studio</strong></a>
   · no account · no token bill
 </p>
 
-The page files live in `docs/` on `main`. If that link 404s, enable it once: **Settings → Pages → Deploy from a branch → `main` → `/docs` → Save**. The first deploy takes about a minute.
+The page is `docs/` on `main`. If the link 404s, enable it once: **Settings → Pages → Deploy from a branch → `main` → `/docs` → Save**.
+
+The studio is not a frontier model and it is not always right.
+
+| Mode | What it actually does |
+|---|---|
+| Chat | vex-tiny for vexAI. If it doesn't know, it quotes Wikipedia or refuses. |
+| Talk | Microphone and spoken replies. Chrome may send audio to the browser vendor. |
+| Search | Wikipedia only, with a link. No live weather, prices, or news. |
+| Image / Video / GIF | Drawn on your device. Not a photo model. GIF is not the Giphy catalog. |
+| Voice | Reads text aloud in the browser. |
+| Control | Drives this page. It cannot control your computer. You can preview a shared window locally. |
+| Quantum | A real circuit simulator, up to 6 qubits. |
 
 vexAI is the serving path in front of a model. It speaks the chat-completions API, flushes tokens as they arrive, and fails over **before the first token** if the upstream is dead.
 
@@ -40,7 +52,7 @@ There is no vexAI token to buy. Local providers are **unmetered**: `billed_token
 
 ## Status
 
-| | 0.3.0 |
+| | 0.4.0 |
 |---|---|
 | `POST /v1/chat/completions` | yes |
 | Streaming SSE (HTTP/1.1 chunked) | yes |
