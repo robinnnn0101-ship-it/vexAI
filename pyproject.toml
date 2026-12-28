@@ -1,6 +1,6 @@
 [project]
 name = "vexai"
-version = "0.4.2"
+version = "0.4.3"
 description = "vexAI — Vexlore open inference runtime. OpenAI-compatible streaming, routing, and failover."
 readme = "README.md"
 requires-python = ">=3.10"

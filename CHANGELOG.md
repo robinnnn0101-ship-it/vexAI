@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.3 — 2026-12-28
+
+The studio controls stay on screen and finish inside the click.
+
+- Tabs, Listen, Speak, Search, Draw, PNG, and GIF were checked in a browser
+- PNG and GIF download in the click, so the browser does not block them
+- Record video, then press Save video
+- "Hello how are you" no longer repeats the canned greeting
+
 ## 0.4.2 — 2026-12-28
 
 The studio page is a six-tab interface. Each control does one thing.

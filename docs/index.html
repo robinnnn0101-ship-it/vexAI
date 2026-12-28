@@ -4,16 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#07080c">
-  <meta name="description" content="vexAI studio. Chat, talk, search, image, voice, and a quantum circuit lab.">
+  <meta http-equiv="Cache-Control" content="no-cache">
+  <meta name="description" content="vexAI. Chat, talk, search, image, voice, and a quantum circuit lab.">
   <title>vexAI</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="studio.css?v=043">
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="https://github.com/robinnnn0101-ship-it/vexAI">vexAI</a>
+    <div class="brandline">
+      <a class="brand" href="https://github.com/robinnnn0101-ship-it/vexAI">vexAI</a>
+      <p id="status" role="status">Loading…</p>
+    </div>
     <nav id="tabs" aria-label="Studio">
-      <button type="button" data-mode="chat" aria-pressed="true">Chat</button>
+      <button type="button" data-mode="chat">Chat</button>
       <button type="button" data-mode="talk">Talk</button>
       <button type="button" data-mode="search">Search</button>
       <button type="button" data-mode="image">Image</button>
@@ -24,73 +28,63 @@
 
   <main>
     <section class="panel" id="panel-chat" data-panel="chat">
-      <div class="empty" id="chat-empty">
-        <h1>Ask vexAI.</h1>
-        <p>Questions about vexAI are answered by the local model. Other facts come back as the source text, with a link.</p>
-      </div>
       <div id="chat-log" class="thread"></div>
       <div class="suggest" id="chat-suggest"></div>
     </section>
 
     <section class="panel" id="panel-talk" data-panel="talk" hidden>
-      <div class="empty">
-        <h1>Talk.</h1>
-        <p>Press Listen and say one sentence. The answer is spoken back. You can also type it.</p>
+      <div class="row">
+        <button type="button" id="listen" class="solid">Listen</button>
+        <button type="button" id="stop-talk">Stop</button>
       </div>
+      <p class="lead">Listen hears one sentence and speaks the answer. Stop cuts the voice. You can also type below and press Send.</p>
       <div id="talk-log" class="thread"></div>
     </section>
 
     <section class="panel" id="panel-search" data-panel="search" hidden>
-      <div class="empty" id="search-empty">
-        <h1>Search.</h1>
-        <p>A person, place, or idea returns the Wikipedia introduction. Weather needs a city.</p>
-      </div>
-      <div id="search-log"></div>
       <div class="suggest" id="search-suggest"></div>
+      <div id="search-log"></div>
     </section>
 
     <section class="panel" id="panel-image" data-panel="image" hidden>
-      <div class="tools">
-        <button type="button" id="png" disabled>Download PNG</button>
-        <button type="button" id="gif" disabled>Download GIF</button>
-        <button type="button" id="video" disabled>Download video</button>
+      <div class="row">
+        <button type="button" id="png">Download PNG</button>
+        <button type="button" id="gif">Download GIF</button>
+        <button type="button" id="video">Record video</button>
+        <a id="save-video" hidden download="vex-clip.webm">Save video</a>
       </div>
-      <canvas id="view" width="960" height="540" hidden></canvas>
+      <canvas id="view" width="960" height="540"></canvas>
       <div class="suggest" id="image-suggest"></div>
     </section>
 
     <section class="panel" id="panel-voice" data-panel="voice" hidden>
-      <div class="empty">
-        <h1>Voice.</h1>
-        <p>Type anything, then Speak. This only reads the text. It does not use the microphone.</p>
-      </div>
-      <div class="tools">
-        <label>Voice <select id="voice-pick"></select></label>
+      <div class="row">
+        <button type="button" id="speak" class="solid">Speak</button>
         <button type="button" id="stop-voice">Stop</button>
+        <select id="voice-pick" aria-label="Voice"></select>
       </div>
+      <p class="lead">Speak reads the text in the box. Stop cuts it off. This does not use the microphone.</p>
     </section>
 
     <section class="panel" id="panel-quantum" data-panel="quantum" hidden>
-      <p class="lead">Two qubits, starting at |00⟩. Each button changes the circuit and updates the probabilities.</p>
-      <div class="tools" id="gates"></div>
-      <p id="circuit" class="circuit">Empty circuit.</p>
+      <p id="circuit" class="circuit">Empty circuit. |00⟩ is 100%.</p>
+      <div class="row" id="gates"></div>
       <div id="probs"></div>
     </section>
   </main>
 
-  <footer class="dock" id="dock">
+  <footer class="dock">
     <form id="form">
       <label class="sr" for="box">Message</label>
       <textarea id="box" rows="1" maxlength="500" placeholder="Message"></textarea>
-      <button type="submit" id="go" disabled>Send</button>
+      <button type="submit" id="go">Send</button>
     </form>
-    <p class="hint" id="hint" role="status">Loading model…</p>
   </footer>
 
-  <script src="tiny.js"></script>
-  <script src="search.js"></script>
-  <script src="quantum.js"></script>
-  <script src="media.js"></script>
-  <script src="studio.js"></script>
+  <script src="tiny.js?v=043"></script>
+  <script src="search.js?v=043"></script>
+  <script src="quantum.js?v=043"></script>
+  <script src="media.js?v=043"></script>
+  <script src="studio.js?v=043"></script>
 </body>
 </html>
